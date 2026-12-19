@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f59e0b" />
+  <title>Moto Táxi N.A • CabeMotos</title>
+
+  <!-- Mapa Leaflet e Supabase -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --primaria: #f59e0b;
+      --primaria-esc: #d97706;
+      --escuro: #111827;
+      --fundo: #f3f4f6;
+      --branco: #ffffff;
+      --verde: #16a34a;
+      --vermelho: #dc2626;
+      --azul: #2563eb;
+      --cinza: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: var(--fundo); color: var(--escuro); min-height: 100vh; padding-bottom: 75px; }
+    .hidden { display: none !important; }
+
+    /* Cabeçalho */
+    header {
+      background: var(--escuro);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primaria), #fbbf24);
+      color: var(--escuro); font-weight: 900; font-size: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1; box-shadow: 0 2px 6px rgba(245,158,11,0.4);
+    }
+    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 11px; color: #fbbf24; }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px; font-size: 12px;
+      background: rgba(255,255,255,0.1); padding: 4px 10px 4px 4px; border-radius: 20px;
+    }
+    .avatar-sm { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #374151; }
+    .avatar-lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: #e5e7eb; border: 3px solid var(--primaria); }
+
+    /* Notificação Toast */
+    #toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: var(--escuro); color: #fff; padding: 12px 18px;
+      border-radius: 12px; font-size: 14px; z-index: 2000;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3); max-width: 92%;
+      border-left: 4px solid var(--primaria); animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; top: 55px; } to { opacity: 1; top: 70px; } }
+
+    /* Containers e Cards */
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+    .card {
+      background: var(--branco); border-radius: 16px; padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .card h3 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+
+    /* Formulários e Botões */
+    label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #d1d5db;
+      border-radius: 10px; font-size: 14px; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primaria); }
+
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primaria); color: var(--escuro); }
+    .btn-primary:active { background: var(--primaria-esc); }
+    .btn-dark { background: var(--escuro); color: #fff; }
+    .btn-green { background: var(--verde); color: #fff; }
+    .btn-red { background: var(--vermelho); color: #fff; }
+    .btn-blue { background: var(--azul); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid #d1d5db; color: var(--escuro); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; width: auto; margin-top: 4px; border-radius: 8px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Tabs de Autenticação e Navegação */
+    .tabs-top { display: flex; gap: 6px; margin-bottom: 14px; background: #e5e7eb; padding: 4px; border-radius: 12px; }
+    .tab-btn {
+      flex: 1; padding: 9px; border: none; border-radius: 9px; font-size: 13px;
+      font-weight: 700; background: transparent; cursor: pointer; color: #4b5563;
+    }
+    .tab-btn.active { background: #fff; color: var(--escuro); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 66px;
+      background: #fff; display: flex; border-top: 1px solid #e5e7eb; z-index: 950;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .nav-item {
+      flex: 1; border: none; background: none; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 11px; color: var(--cinza);
+      font-weight: 600; cursor: pointer; gap: 2px;
+    }
+    .nav-item span.ico { font-size: 20px; }
+    .nav-item.active { color: var(--primaria-esc); }
+
+    /* Mapas */
+    .map-box { height: 290px; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; margin: 10px 0; position: relative; }
+    .custom-icon { font-size: 26px; text-align: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
+
+    /* Badges e Listas */
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .b-pendente { background: #fef3c7; color: #92400e; }
+    .b-aceite { background: #dbeafe; color: #1e40af; }
+    .b-andamento { background: #e0e7ff; color: #3730a3; }
+    .b-concluida { background: #dcfce7; color: #166534; }
+    .b-cancelada { background: #fee2e2; color: #991b1b; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: #f9fafb; padding: 12px; border-radius: 12px; text-align: center; border: 1px solid #e5e7eb; }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--escuro); }
+    .stat-lbl { font-size: 11px; color: var(--cinza); margin-top: 2px; }
+
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .stars { font-size: 26px; cursor: pointer; letter-spacing: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO -->
+  <header>
+    <div class="brand">
+      <div class="logo-badge">
+        <span>🏍️</span>
+        <span>N.A</span>
+      </div>
+      <div>
+        <div class="brand-title">Moto Táxi N.A</div>
+        <div class="brand-sub">CabeMotos • Mobilidade Rápida</div>
+      </div>
+    </div>
+    <div id="headerUser" class="user-chip hidden" onclick="abrirPerfilRapido()">
+      <img id="headerAvatar" class="avatar-sm" src="" alt="Foto" />
+      <span id="headerNome">Utilizador</span>
+    </div>
+  </header>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- ================= TELA DE AUTENTICAÇÃO ================= -->
+  <div id="authScreen" class="container">
+    <div class="card" style="text-align:center; background: linear-gradient(135deg,#111827,#1f2937); color:#fff;">
+      <div style="font-size:42px;">🏍️</div>
+      <h2 style="margin:6px 0;">Moto Táxi N.A</h2>
+      <p style="font-size:13px; color:#d1d5db;">Viagens seguras e rápidas na palma da mão</p>
+    </div>
+
+    <div class="card">
+      <div class="tabs-top">
+        <button class="tab-btn active" onclick="mudarAuthTab('login', this)">Iniciar Sessão</button>
+        <button class="tab-btn" onclick="mudarAuthTab('registo', this)">Criar Conta</button>
+        <button class="tab-btn" onclick="mudarAuthTab('recuperar', this)">Recuperar</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="formLogin">
+        <label>E-mail</label>
+        <input type="email" id="loginEmail" placeholder="exemplo@email.com" />
+        <label>Palavra-passe</label>
+        <input type="password" id="loginSenha" placeholder="******" />
+        <button class="btn btn-primary" onclick="fazerLogin()">Entrar no Aplicativo</button>
+      </div>
+
+      <!-- CRIAR CONTA -->
+      <div id="formRegisto" class="hidden">
+        <label>Tipo de Utilizador</label>
+        <select id="regTipo" onchange="toggleCamposMotorista()">
+          <option value="cliente">🙋 Cliente (Passageiro)</option>
+          <option value="motorista">🏍️ Mototaxista (Motorista)</option>
+        </select>
+
+        <label>Nome Completo</label>
+        <input type="text" id="regNome" placeholder="Ex: João Manuel" />
+
+        <label>Número de Telefone</label>
+        <input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
+
+        <label>Fotografia de Perfil</label>
+        <input type="file" id="regFoto" accept="image/*" />
+
+        <div id="camposMotoristaReg" class="hidden">
+          <label>Dados da Motorizada (Marca/Cor)</label>
+          <input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
+          <label>Número de Identificação / Matrícula</label>
+          <input type="text" id="regMotoMatricula" placeholder="Ex: LD-45-89-AB" />
+        </div>
+
+        <label>E-mail</label>
+        <input type="email" id="regEmail" placeholder="seu@email.com" />
+
+        <label>Palavra-passe (mín. 6 caracteres)</label>
+        <input type="password" id="regSenha" placeholder="Crie uma senha" />
+
+        <button class="btn btn-primary" onclick="criarConta()">Registar Conta</button>
+      </div>
+
+      <!-- RECUPERAR SENHA -->
+      <div id="formRecuperar" class="hidden">
+        <p style="font-size:13px; color:#4b5563; margin-bottom:8px;">
+          Informe o seu e-mail para receber o link de redefinição da palavra-passe.
+        </p>
+        <label>E-mail da conta</label>
+        <input type="email" id="recEmail" placeholder="seu@email.com" />
+        <button class="btn btn-dark" onclick="recuperarSenha()">Enviar Link de Recuperação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PAINEL DO CLIENTE ================= -->
+  <div id="clienteApp" class="hidden">
+    <div class="container">
+
+      <!-- Aba 1: Pedir Moto Táxi -->
+      <div id="cliTabPedir">
+        <!-- Botões principais solicitados -->
+        <div class="grid-2" style="margin-bottom:12px;">
+          <button class="btn btn-primary" style="margin-top:0;" onclick="focarSolicitacao()">🏍️ Solicitar moto-táxi</button>
+          <button class="btn btn-dark" style="margin-top:0;" onclick="mudarAbaCliente('corridas')">📋 Ver corridas</button>
+        </div>
+
+        <!-- Corrida Ativa do Cliente -->
+        <div id="cliCorridaAtivaBox" class="card hidden" style="border:2px solid var(--primaria);"></div>
+
+        <!-- Mapa e Seleção -->
+        <div class="card" id="cliCardMapa">
+          <h3>📍 Localização & Destino</h3>
+          <div class="row-actions">
+            <button class="btn btn-sm btn-blue" onclick="usarMeuGPSCliente()">🎯 Minha Localização</button>
+            <button class="btn btn-sm btn-outline" id="btnModoOrigem" onclick="definirModoMapa('origem')">1. Marcar Partida</button>
+            <button class="btn btn-sm btn-primary" id="btnModoDestino" onclick="definirModoMapa('destino')">2. Marcar Destino</button>
+          </div>
+          <p id="cliMapaDica" style="font-size:12px; color:var(--cinza); margin-top:6px;">
+            Toque no mapa para marcar o seu <strong>Destino</strong>.
+          </p>
+
+          <div id="mapCliente" class="map-box"></div>
+
+          <div class="grid-2">
+            <div>
+              <label>Local de Partida</label>
+              <input type="text" id="cliOrigemTexto" value="Minha localização GPS" />
+            </div>
+            <div>
+              <label>Destino</label>
+              <input type="text" id="cliDestinoTexto" placeholder="Toque no mapa..." />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px;">
+            <div class="stat-box">
+              <div class="stat-val" id="cliDistTxt">-- km</div>
+              <div class="stat-lbl">Distância</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" style="color:var(--verde);" id="cliPrecoTxt">-- Kz</div>
+              <div class="stat-lbl">Preço Estimado</div>
+            </div>
+          </div>
+
+          <label>Método de Pagamento</label>
+          <select id="cliPagamento">
+            <option value="dinheiro">💵 Pagamento em Dinheiro</option>
+            <option value="digital">📱 Pagamento Digital (Em breve / Transferência)</option>
+          </select>
+
+          <button class="btn btn-primary" id="btnSolicitarCorrida" disabled onclick="solicitarCorrida()">
+            🚀 Confirmar e Solicitar Moto-Táxi
+          </button>
+        </div>
+      </div>
+
+      <!-- Aba 2: Histórico de Viagens -->
+      <div id="cliTabCorridas" class="hidden">
+        <div class="card">
+          <h3>📜 Histórico de Viagens</h3>
+          <div id="cliListaCorridas">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Aba 3: Perfil -->
+      <div id="cliTabPerfil" class="hidden"></div>
+
+      <!-- Aba 4: Apoio ao Cliente -->
+      <div id="cliTabApoio" class="hidden"></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="mudarAbaCliente('pedir', this)"><span class="ico">🗺️</span>Pedir</button>
+      <button class="nav-item" onclick="mudarAbaCliente('corridas', this)"><span class="ico">📜</span>Corridas</button>
+      <button class="nav-item" onclick="mudarAbaCliente('perfil', this)"><span class="ico">👤</span>Perfil</button>
+      <button class="nav-item" onclick="mudarAbaCliente('apoio', this)"><span class="ico">🎧</span>Apoio</button>
+    </nav>
+  </div>
+
+  <!-- ================= PAINEL DO MOTOTAXISTA ================= -->
+  <div id="motoristaApp" class="hidden">
+    <div class="container">
+
+      <!-- Aba 1: Pedidos & Corrida Ativa -->
+      <div id="motTabPedidos">
+        <div id="motAvisoAprovacao" class="card hidden" style="background:#fef3c7; border:1px solid #f59e0b;">
+          <strong>⏳ Cadastro em análise</strong>
+          <p style="font-size:13px; margin-top:4px;">O administrador ainda precisa aprovar a sua conta de mototaxista para você receber pedidos.</p>
+        </div>
+
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong id="motEstadoLabel">Estado: Indisponível 🔴</strong>
+            <div style="font-size:12px; color:var(--cinza);" id="motInfoMoto"></div>
+          </div>
+          <button class="btn btn-sm btn-green" id="btnToggleDisp" onclick="alternarDisponibilidade()">Ficar Disponível</button>
+        </div>
+
+        <!-- Mapa do Motorista -->
+        <div class="card">
+          <h3>🗺️ Mapa em Tempo Real (Você & Cliente)</h3>
+          <div id="mapMotorista" class="map-box" style="height:220px;"></div>
+        </div>
+
+        <!-- Corrida Ativa do Motorista -->
+        <div id="motCorridaAtivaBox" class="card hidden" style="border:2px solid var(--verde);"></div>
+
+        <!-- Lista de Solicitações Pendentes -->
+        <div class="card">
+          <h3>🔔 Solicitações de Corrida</h3>
+          <div id="motListaPendentes">Nenhuma solicitação no momento.</div>
+        </div>
+      </div>
+
+      <!-- Aba 2: Corridas Realizadas & Ganhos -->
+      <div id="motTabGanhos" class="hidden">
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="stat-box card" style="margin:0;">
+            <div class="stat-val" id="motTotalCorridas">0</div>
+            <div class="stat-lbl">Corridas Realizadas</div>
+          </div>
+          <div class="stat-box card" style="margin:0;">
+            <div class="stat-val" style="color:var(--verde);" id="motTotalGanhos">0 Kz</div>
+            <div class="stat-lbl">Total de Ganhos</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>📋 Minhas Corridas</h3>
+          <div id="motHistoricoLista">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Aba 3: Perfil -->
+      <div id="motTabPerfil" class="hidden"></div>
+
+      <!-- Aba 4: Apoio -->
+      <div id="motTabApoio" class="hidden"></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="mudarAbaMotorista('pedidos', this)"><span class="ico">🏍️</span>Pedidos</button>
+      <button class="nav-item" onclick="mudarAbaMotorista('ganhos', this)"><span class="ico">💰</span>Ganhos</button>
+      <button class="nav-item" onclick="mudarAbaMotorista('perfil', this)"><span class="ico">👤</span>Perfil</button>
+      <button class="nav-item" onclick="mudarAbaMotorista('apoio', this)"><span class="ico">🎧</span>Apoio</button>
+    </nav>
+  </div>
+
+  <!-- ================= PAINEL DO ADMINISTRADOR ================= -->
+  <div id="adminApp" class="hidden">
+    <div class="container">
+
+      <!-- Aba 1: Relatórios e Pagamentos -->
+      <div id="admTabRelatorios">
+        <div class="card">
+          <h3>📊 Relatório Geral Moto Táxi N.A</h3>
+          <div class="grid-2" id="admStatsGrid"></div>
+        </div>
+        <div class="card">
+          <h3>💳 Consultar Pagamentos (Corridas Concluídas)</h3>
+          <div id="admPagamentosLista">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Aba 2: Gerir e Aprovar Motoristas -->
+      <div id="admTabMotoristas" class="hidden">
+        <div class="card">
+          <h3>🏍️ Gerir Mototaxistas</h3>
+          <div id="admMotoristasLista">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Aba 3: Cadastrar e Gerir Clientes -->
+      <div id="admTabClientes" class="hidden">
+        <div class="card">
+          <h3>➕ Cadastrar Novo Cliente</h3>
+          <label>Nome Completo</label>
+          <input type="text" id="admCliNome" placeholder="Nome do cliente" />
+          <label>Telefone</label>
+          <input type="tel" id="admCliTel" placeholder="9xx xxx xxx" />
+          <label>E-mail</label>
+          <input type="email" id="admCliEmail" placeholder="email@cliente.com" />
+          <label>Palavra-passe inicial</label>
+          <input type="password" id="admCliSenha" placeholder="Mínimo 6 caracteres" />
+          <button class="btn btn-primary" onclick="adminCadastrarCliente()">Cadastrar Cliente</button>
+        </div>
+        <div class="card">
+          <h3>👥 Todos os Clientes</h3>
+          <div id="admClientesLista">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Aba 4: Corridas & Preços -->
+      <div id="admTabCorridas" class="hidden">
+        <div class="card">
+          <h3>💲 Gerir Preços e Apoio</h3>
+          <div class="grid-2">
+            <div>
+              <label>Tarifa Base (Kz)</label>
+              <input type="number" id="admTarifaBase" />
+            </div>
+            <div>
+              <label>Preço por Km (Kz)</label>
+              <input type="number" id="admPrecoKm" />
+            </div>
+          </div>
+          <label>Telefone de Apoio ao Cliente</label>
+          <input type="text" id="admTelApoio" />
+          <button class="btn btn-green" onclick="adminSalvarPrecos()">Guardar Preços</button>
+        </div>
+
+        <div class="card">
+          <h3>🗺️ Todas as Corridas</h3>
+          <select id="admFiltroEstado" onchange="adminCarregarDados()" style="margin-bottom:10px;">
+            <option value="todas">Todas as corridas</option>
+            <option value="concluida">Apenas Concluídas</option>
+            <option value="cancelada">Apenas Canceladas</option>
+            <option value="pendente">Pendentes / Em andamento</option>
+          </select>
+          <div id="admCorridasLista">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- Aba 5: Perfil Admin -->
+      <div
