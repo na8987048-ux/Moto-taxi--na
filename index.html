@@ -237,7 +237,6 @@
 
       <!-- Aba 1: Pedir Moto Táxi -->
       <div id="cliTabPedir">
-        <!-- Botões principais solicitados -->
         <div class="grid-2" style="margin-bottom:12px;">
           <button class="btn btn-primary" style="margin-top:0;" onclick="focarSolicitacao()">🏍️ Solicitar moto-táxi</button>
           <button class="btn btn-dark" style="margin-top:0;" onclick="mudarAbaCliente('corridas')">📋 Ver corridas</button>
@@ -461,4 +460,38 @@
       </div>
 
       <!-- Aba 5: Perfil Admin -->
-      <div
+<div id="admTabPerfil" class="hidden"></div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="mudarAbaAdmin('relatorios', this)"><span class="ico">📊</span>Relatórios</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('motoristas', this)"><span class="ico">🏍️</span>Motoristas</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('clientes', this)"><span class="ico">👥</span>Clientes</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('corridas', this)"><span class="ico">💲</span>Preços/Corridas</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('perfil', this)"><span class="ico">👤</span>Perfil</button>
+    </nav>
+  </div>
+
+  <!-- MODAL DE AVALIAÇÃO -->
+  <div id="modalAvaliacao" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2500; display:flex; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:400px;">
+      <h3>⭐ Avaliar Serviço</h3>
+      <p style="font-size:13px; color:var(--cinza);">Como foi a sua viagem com o mototaxista?</p>
+      <div class="stars" id="estrelasBox" style="margin:10px 0; text-align:center;">
+        <span onclick="selecionarEstrela(1)">☆</span>
+        <span onclick="selecionarEstrela(2)">☆</span>
+        <span onclick="selecionarEstrela(3)">☆</span>
+        <span onclick="selecionarEstrela(4)">☆</span>
+        <span onclick="selecionarEstrela(5)">☆</span>
+      </div>
+      <textarea id="avaliacaoComentario" rows="3" placeholder="Escreva um comentário opcional..."></textarea>
+      <div class="row-actions">
+        <button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar Avaliação</button>
+        <button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
