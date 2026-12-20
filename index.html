@@ -283,30 +283,31 @@
         <!-- Corrida Ativa do Cliente -->
         <div id="cliCorridaAtivaBox" class="card hidden" style="border:2px solid var(--primaria);"></div>
 
-        <!-- Mapa e Seleção -->
+      
+        <!-- Mapa e Seleção por Texto -->
         <div class="card" id="cliCardMapa">
-          <h3>📍 Localização & Destino</h3>
-          <div class="row-actions">
-            <button class="btn btn-sm btn-blue" onclick="usarMeuGPSCliente()">🎯 Minha Localização</button>
-            <button class="btn btn-sm btn-outline" id="btnModoOrigem" onclick="definirModoMapa('origem')">1. Marcar Partida</button>
-            <button class="btn btn-sm btn-primary" id="btnModoDestino" onclick="definirModoMapa('destino')">2. Marcar Destino</button>
+          <h3>📍 Para onde quer ir?</h3>
+
+          <label>Local de Partida</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="cliOrigemTexto" value="Minha localização GPS" placeholder="Digite onde você está..." oninput="digitarLugar('origem')" />
+            <button class="btn btn-sm btn-blue" style="margin-top:0; height:42px;" onclick="usarMeuGPSCliente()" title="Meu GPS">🎯</button>
+            <button class="btn btn-sm btn-dark" style="margin-top:0; height:42px;" onclick="buscarLugar('origem')">🔍</button>
           </div>
-          <p id="cliMapaDica" style="font-size:12px; color:var(--cinza); margin-top:6px;">
-            Toque no mapa para marcar o seu <strong>Destino</strong>.
+          <div id="sugestoesOrigem" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:160px; overflow-y:auto;"></div>
+
+          <label>Destino (Onde quer ir)</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="cliDestinoTexto" placeholder="Ex: Kilamba, Mutamba, Viana..." oninput="digitarLugar('destino')" />
+            <button class="btn btn-sm btn-primary" style="margin-top:0; height:42px;" onclick="buscarLugar('destino')">🔍</button>
+          </div>
+          <div id="sugestoesDestino" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:160px; overflow-y:auto;"></div>
+
+          <p id="cliMapaDica" style="font-size:11px; color:var(--cinza); margin-top:6px;">
+            Digite o bairro ou local acima e escolha na lista (ou toque no mapa).
           </p>
 
           <div id="mapCliente" class="map-box"></div>
-
-          <div class="grid-2">
-            <div>
-              <label>Local de Partida</label>
-              <input type="text" id="cliOrigemTexto" value="Minha localização GPS" />
-            </div>
-            <div>
-              <label>Destino</label>
-              <input type="text" id="cliDestinoTexto" placeholder="Toque no mapa..." />
-            </div>
-          </div>
 
           <div class="grid-2" style="margin-top:10px;">
             <div class="stat-box">
