@@ -158,91 +158,217 @@ async function adminCadastrarCliente() {
   avisar('✅ Cliente cadastrado!'); adminCarregarDados();
 }
 // FIM DO APP2.JS
-// === PESQUISA DE ENDEREÇOS (DIGITAR PARTIDA E DESTINO) ===
-let timerBuscaLugar = null;
-function digitarLugar(tipo) {
-  clearTimeout(timerBuscaLugar);
-  const txt = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto').value.trim();
-  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
-  if (txt.length < 3 || txt.toLowerCase().includes('minha localização')) {
-    box.classList.add('hidden');
-    return;
-  }
-  timerBuscaLugar = setTimeout(() => buscarLugar(tipo), 650);
+
+// === MAPA, PARAGENS, ESCOLAS E BAIRROS (LUANDA, ÍCOLO E BENGO E BENGO) ===
+const LIMITES_LB = [[-9.85, 12.90], [-8.15, 14.20]];
+
+const LOCAIS_CONHECIDOS = [
+  { n: '🚏 Paragem da Mutamba (TCUL)', lat: -8.8151, lng: 13.2324, t: 'paragem' },
+  { n: '🚏 Largo 1º de Maio / Independência', lat: -8.8289, lng: 13.2442, t: 'paragem' },
+  { n: '🏫 IMEL - Inst. Médio de Economia', lat: -8.8299, lng: 13.2461, t: 'escola' },
+  { n: '🏫 IMCL - Inst. Médio Comercial', lat: -8.8289, lng: 13.2442, t: 'escola' },
+  { n: '🏫 Escola Portuguesa / Mediateca', lat: -8.8320, lng: 13.2454, t: 'escola' },
+  { n: '🏫 UAN - Univ. Agostinho Neto (Camama)', lat: -8.9421, lng: 13.2815, t: 'escola' },
+  { n: '🏫 UCAN - Univ. Católica (Palanca)', lat: -8.8543, lng: 13.2812, t: 'escola' },
+  { n: '🚏 Paragem do Palanca / Mercado', lat: -8.8607, lng: 13.2661, t: 'paragem' },
+  { n: '📍 Bairro Maianga', lat: -8.8469, lng: 13.2370, t: 'bairro' },
+  { n: '📍 Golf II / Sector 11A', lat: -8.8814, lng: 13.2756, t: 'bairro' },
+  { n: '📍 Cazenga / Hoji ya Henda', lat: -8.8052, lng: 13.2897, t: 'bairro' },
+  { n: '🚏 Paragem de Viana (Vila)', lat: -8.9055, lng: 13.3750, t: 'paragem' },
+  { n: '📍 Zango (Viana)', lat: -9.0140, lng: 13.3992, t: 'bairro' },
+  { n: '🚏 Paragem do Zango III', lat: -9.0481, lng: 13.4118, t: 'paragem' },
+  { n: '🚏 Centralidade do Kilamba (Entrada)', lat: -8.9937, lng: 13.2664, t: 'paragem' },
+  { n: '📍 Kilamba (Centro)', lat: -9.0199, lng: 13.2560, t: 'bairro' },
+  { n: '📍 Talatona (Centro)', lat: -8.9178, lng: 13.1856, t: 'bairro' },
+  { n: '📍 Camama (Rotunda)', lat: -8.9361, lng: 13.2652, t: 'bairro' },
+  { n: '🚏 Paragem do Benfica (Mercado)', lat: -8.9314, lng: 13.1600, t: 'paragem' },
+  { n: '📍 Benfica (Zona Sul)', lat: -8.9385, lng: 13.1587, t: 'bairro' },
+  { n: '🚏 Paragem dos Ramiros (Centro)', lat: -9.0626, lng: 13.0456, t: 'paragem' },
+  { n: '🏥 Hospital Geral dos Ramiros', lat: -9.0600, lng: 13.0435, t: 'hospital' },
+  { n: '🚏 Paragem de Cacuaco / Kikolo', lat: -8.7815, lng: 13.3338, t: 'paragem' },
+  { n: '📍 Cacuaco (Via Expressa)', lat: -8.8590, lng: 13.4301, t: 'bairro' },
+  { n: '🏫 ISPKA / Cangonjo (Cacuaco)', lat: -8.8329, lng: 13.4193, t: 'escola' },
+  { n: '📍 Centralidade do Sequele', lat: -8.8906, lng: 13.4721, t: 'bairro' },
+  { n: '🚏 Catete (Ícolo e Bengo)', lat: -9.1100, lng: 13.6896, t: 'paragem' },
+  { n: '📍 Calumbo (Viana / Ícolo e Bengo)', lat: -9.1469, lng: 13.4194, t: 'bairro' },
+  { n: '🚏 Caxito (Bengo)', lat: -8.5800, lng: 13.6642, t: 'paragem' }
+];
+
+function dentroDeLuandaBengo(lat, lng) {
+  return lat >= -9.85 && lat <= -8.15 && lng >= 12.90 && lng <= 14.20;
 }
 
-async function buscarLugar(tipo) {
-  const input = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto');
-  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
-  const q = input.value.trim();
-  if (q.length < 2) return avisar('Digite pelo menos 2 letras para procurar.');
+function iniciarCliente() {
+  document.getElementById('clienteApp').classList.remove('hidden');
+  renderizarPerfil('cliTabPerfil'); renderizarApoio('cliTabApoio');
+  const destInput = document.getElementById('cliDestinoTexto');
+  if (destInput) destInput.addEventListener('focus', () => { if (!destInput.value.trim()) mostrarPopulares('destino'); });
 
+  setTimeout(() => {
+    mapCliente = L.map('mapCliente', {
+      zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 9
+    }).setView(cliOrigem, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapCliente);
+
+    // Mostrar paragens, escolas e hospitais no mapa
+    LOCAIS_CONHECIDOS.forEach(l => {
+      if (l.t === 'bairro') return;
+      const emoji = l.t === 'escola' ? '🏫' : l.t === 'hospital' ? '🏥' : '🚏';
+      const ico = L.divIcon({ className: 'custom-icon', html: `<span style="font-size:18px;">${emoji}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+      L.marker([l.lat, l.lng], { icon: ico }).addTo(mapCliente)
+        .bindPopup(`<strong>${esc(l.n)}</strong><br><button class="btn btn-sm btn-primary" onclick="selecionarLugar('destino','${l.n.replace(/'/g,"\\'")}',${l.lat},${l.lng})">🏁 Ir para aqui</button>`);
+    });
+
+    const icoO = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
+    const icoD = L.divIcon({ className:'custom-icon', html:'🏁', iconSize:[30,30], iconAnchor:[15,30] });
+    mkCliOrigem = L.marker(cliOrigem, { icon: icoO }).addTo(mapCliente);
+    mapCliente.on('click', (e) => {
+      if (cliModoMapa === 'origem') {
+        cliOrigem = [e.latlng.lat, e.latlng.lng]; mkCliOrigem.setLatLng(cliOrigem);
+        document.getElementById('cliOrigemTexto').value = `Partida (${cliOrigem[0].toFixed(4)}, ${cliOrigem[1].toFixed(4)})`;
+      } else {
+        cliDestino = [e.latlng.lat, e.latlng.lng];
+        if (mkCliDestino) mkCliDestino.setLatLng(cliDestino); else mkCliDestino = L.marker(cliDestino, { icon: icoD }).addTo(mapCliente);
+        document.getElementById('cliDestinoTexto').value = `Destino (${cliDestino[0].toFixed(4)}, ${cliDestino[1].toFixed(4)})`;
+      }
+      if (cliDestino) calcularRotaCliente();
+    });
+    usarMeuGPSCliente(); carregarEstadoCliente();
+  }, 150);
+}
+
+function iniciarMotorista() {
+  document.getElementById('motoristaApp').classList.remove('hidden');
+  renderizarPerfil('motTabPerfil'); renderizarApoio('motTabApoio');
+  document.getElementById('motInfoMoto').innerText = `${perfilAtual.moto_modelo || ''} • ${perfilAtual.moto_matricula || ''}`;
+  if (!perfilAtual.aprovado) { document.getElementById('motAvisoAprovacao').classList.remove('hidden'); document.getElementById('btnToggleDisp').disabled = true; }
+  atualizarUIMotoristaDisponivel();
+  setTimeout(() => {
+    mapMotorista = L.map('mapMotorista', {
+      zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 9
+    }).setView([-8.8390, 13.2894], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapMotorista);
+    iniciarGPSMotorista(); carregarEstadoMotorista();
+  }, 150);
+  setInterval(() => { if (perfilAtual && perfilAtual.tipo === 'motorista') carregarEstadoMotorista(); }, 8000);
+}
+
+function usarMeuGPSCliente() {
+  if (!navigator.geolocation) return avisar('GPS indisponível.');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    if (!dentroDeLuandaBengo(lat, lng)) return avisar('Serviço apenas em Luanda, Ícolo e Bengo e Bengo.');
+    cliOrigem = [lat, lng];
+    if (mkCliOrigem) mkCliOrigem.setLatLng(cliOrigem);
+    if (mapCliente) mapCliente.setView(cliOrigem, 15);
+    document.getElementById('cliOrigemTexto').value = 'Minha localização GPS';
+    if (cliDestino) calcularRotaCliente();
+  }, () => avisar('Ative o GPS do telemóvel.'), { enableHighAccuracy: true });
+}
+
+function renderizarSugestoes(box, tipo, lista) {
   box.classList.remove('hidden');
-  box.innerHTML = '<div style="padding:10px; font-size:12px; color:#6b7280;">🔍 Procurando em Angola...</div>';
-
-  let resultados = [];
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ao&limit=5&q=${encodeURIComponent(q)}`);
-    const dados = await r.json();
-    resultados = (dados || []).map(item => ({
-      nome: item.display_name.split(',').slice(0, 3).join(', '),
-      lat: parseFloat(item.lat),
-      lng: parseFloat(item.lon)
-    }));
-  } catch {}
-
-  if (resultados.length === 0) {
-    try {
-      const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${cliOrigem[0]}&lon=${cliOrigem[1]}&limit=5`);
-      const d2 = await r2.json();
-      resultados = (d2.features || []).map(f => {
-        const p = f.properties || {};
-        const partes = [p.name, p.street, p.city || p.state, p.country].filter(Boolean);
-        return {
-          nome: partes.slice(0, 3).join(', '),
-          lat: f.geometry.coordinates[1],
-          lng: f.geometry.coordinates[0]
-        };
-      });
-    } catch {}
-  }
-
-  if (resultados.length === 0) {
-    box.innerHTML = '<div style="padding:10px; font-size:12px; color:#dc2626;">Local não encontrado. Tente outro nome ou toque no mapa.</div>';
-    return;
-  }
-
   box.innerHTML = '';
-  resultados.forEach(lug => {
+  lista.forEach(lug => {
     const div = document.createElement('div');
     div.style.cssText = 'padding:10px; font-size:13px; border-bottom:1px solid #e5e7eb; cursor:pointer;';
-    div.innerText = '📍 ' + lug.nome;
+    div.innerText = lug.nome;
     div.onclick = () => selecionarLugar(tipo, lug.nome, lug.lat, lug.lng);
     box.appendChild(div);
   });
 }
 
+function mostrarPopulares(tipo) {
+  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
+  if (!box) return;
+  renderizarSugestoes(box, tipo, LOCAIS_CONHECIDOS.slice(0, 10).map(l => ({ nome: l.n, lat: l.lat, lng: l.lng })));
+}
+
+let timerBuscaLugar = null;
+function digitarLugar(tipo) {
+  clearTimeout(timerBuscaLugar);
+  const txt = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto').value.trim();
+  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
+  if (!txt) { mostrarPopulares(tipo); return; }
+  if (txt.toLowerCase().includes('minha localização')) { box.classList.add('hidden'); return; }
+
+  // Mostra logo os locais conhecidos que combinam
+  const qNorm = txt.toLowerCase();
+  const locaisMatch = LOCAIS_CONHECIDOS
+    .filter(l => l.n.toLowerCase().includes(qNorm))
+    .map(l => ({ nome: l.n, lat: l.lat, lng: l.lng }));
+  if (locaisMatch.length > 0) renderizarSugestoes(box, tipo, locaisMatch);
+
+  if (txt.length >= 3) timerBuscaLugar = setTimeout(() => buscarLugar(tipo, locaisMatch), 650);
+}
+
+async function buscarLugar(tipo, locaisPrevios = []) {
+  const input = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto');
+  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
+  const q = input.value.trim();
+  if (q.length < 2) { mostrarPopulares(tipo); return; }
+
+  const qNorm = q.toLowerCase();
+  const locais = locaisPrevios.length ? locaisPrevios : LOCAIS_CONHECIDOS
+    .filter(l => l.n.toLowerCase().includes(qNorm))
+    .map(l => ({ nome: l.n, lat: l.lat, lng: l.lng }));
+
+  if (locais.length === 0) {
+    box.classList.remove('hidden');
+    box.innerHTML = '<div style="padding:10px; font-size:12px; color:#6b7280;">🔍 Procurando paragens, escolas e bairros...</div>';
+  }
+
+  let online = [];
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ao&viewbox=12.90,-8.15,14.20,-9.85&bounded=1&limit=5&q=${encodeURIComponent(q)}`);
+    const dados = await r.json();
+    online = (dados || []).map(item => ({
+      nome: '📍 ' + item.display_name.split(',').slice(0, 3).join(', '),
+      lat: parseFloat(item.lat), lng: parseFloat(item.lon)
+    }));
+  } catch {}
+
+  if (online.length === 0) {
+    try {
+      const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&bbox=12.90,-9.85,14.20,-8.15&limit=5`);
+      const d2 = await r2.json();
+      online = (d2.features || []).map(f => {
+        const p = f.properties || {};
+        return {
+          nome: '📍 ' + [p.name, p.street, p.city || p.state].filter(Boolean).slice(0, 3).join(', '),
+          lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0]
+        };
+      });
+    } catch {}
+  }
+
+  const todos = [...locais, ...online.filter(r => dentroDeLuandaBengo(r.lat, r.lng))];
+  if (todos.length === 0) {
+    box.classList.remove('hidden');
+    box.innerHTML = '<div style="padding:10px; font-size:12px; color:#dc2626;">Não encontrado. Tente o nome do bairro (ex: Benfica, Viana, Kilamba) ou toque no mapa.</div>';
+    return;
+  }
+  renderizarSugestoes(box, tipo, todos);
+}
+
 function selecionarLugar(tipo, nome, lat, lng) {
   const icoOrig = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
   const icoDest = L.divIcon({ className:'custom-icon', html:'🏁', iconSize:[30,30], iconAnchor:[15,30] });
-
   if (tipo === 'origem') {
     cliOrigem = [lat, lng];
     document.getElementById('cliOrigemTexto').value = nome;
-    document.getElementById('sugestoesOrigem').classList.add('hidden');
+    document.getElementById('sugestoesOrigem')?.classList.add('hidden');
     if (mkCliOrigem) mkCliOrigem.setLatLng(cliOrigem);
     else mkCliOrigem = L.marker(cliOrigem, { icon: icoOrig }).addTo(mapCliente);
     if (mapCliente) mapCliente.setView(cliOrigem, 15);
   } else {
     cliDestino = [lat, lng];
     document.getElementById('cliDestinoTexto').value = nome;
-    document.getElementById('sugestoesDestino').classList.add('hidden');
+    document.getElementById('sugestoesDestino')?.classList.add('hidden');
     if (mkCliDestino) mkCliDestino.setLatLng(cliDestino);
     else mkCliDestino = L.marker(cliDestino, { icon: icoDest }).addTo(mapCliente);
     if (mapCliente) mapCliente.setView(cliDestino, 15);
   }
-
   if (cliDestino) calcularRotaCliente();
 }
-
-
+// FIM DO APP2.JS
