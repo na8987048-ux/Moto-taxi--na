@@ -158,3 +158,91 @@ async function adminCadastrarCliente() {
   avisar('✅ Cliente cadastrado!'); adminCarregarDados();
 }
 // FIM DO APP2.JS
+// === PESQUISA DE ENDEREÇOS (DIGITAR PARTIDA E DESTINO) ===
+let timerBuscaLugar = null;
+function digitarLugar(tipo) {
+  clearTimeout(timerBuscaLugar);
+  const txt = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto').value.trim();
+  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
+  if (txt.length < 3 || txt.toLowerCase().includes('minha localização')) {
+    box.classList.add('hidden');
+    return;
+  }
+  timerBuscaLugar = setTimeout(() => buscarLugar(tipo), 650);
+}
+
+async function buscarLugar(tipo) {
+  const input = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto');
+  const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
+  const q = input.value.trim();
+  if (q.length < 2) return avisar('Digite pelo menos 2 letras para procurar.');
+
+  box.classList.remove('hidden');
+  box.innerHTML = '<div style="padding:10px; font-size:12px; color:#6b7280;">🔍 Procurando em Angola...</div>';
+
+  let resultados = [];
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ao&limit=5&q=${encodeURIComponent(q)}`);
+    const dados = await r.json();
+    resultados = (dados || []).map(item => ({
+      nome: item.display_name.split(',').slice(0, 3).join(', '),
+      lat: parseFloat(item.lat),
+      lng: parseFloat(item.lon)
+    }));
+  } catch {}
+
+  if (resultados.length === 0) {
+    try {
+      const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${cliOrigem[0]}&lon=${cliOrigem[1]}&limit=5`);
+      const d2 = await r2.json();
+      resultados = (d2.features || []).map(f => {
+        const p = f.properties || {};
+        const partes = [p.name, p.street, p.city || p.state, p.country].filter(Boolean);
+        return {
+          nome: partes.slice(0, 3).join(', '),
+          lat: f.geometry.coordinates[1],
+          lng: f.geometry.coordinates[0]
+        };
+      });
+    } catch {}
+  }
+
+  if (resultados.length === 0) {
+    box.innerHTML = '<div style="padding:10px; font-size:12px; color:#dc2626;">Local não encontrado. Tente outro nome ou toque no mapa.</div>';
+    return;
+  }
+
+  box.innerHTML = '';
+  resultados.forEach(lug => {
+    const div = document.createElement('div');
+    div.style.cssText = 'padding:10px; font-size:13px; border-bottom:1px solid #e5e7eb; cursor:pointer;';
+    div.innerText = '📍 ' + lug.nome;
+    div.onclick = () => selecionarLugar(tipo, lug.nome, lug.lat, lug.lng);
+    box.appendChild(div);
+  });
+}
+
+function selecionarLugar(tipo, nome, lat, lng) {
+  const icoOrig = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
+  const icoDest = L.divIcon({ className:'custom-icon', html:'🏁', iconSize:[30,30], iconAnchor:[15,30] });
+
+  if (tipo === 'origem') {
+    cliOrigem = [lat, lng];
+    document.getElementById('cliOrigemTexto').value = nome;
+    document.getElementById('sugestoesOrigem').classList.add('hidden');
+    if (mkCliOrigem) mkCliOrigem.setLatLng(cliOrigem);
+    else mkCliOrigem = L.marker(cliOrigem, { icon: icoOrig }).addTo(mapCliente);
+    if (mapCliente) mapCliente.setView(cliOrigem, 15);
+  } else {
+    cliDestino = [lat, lng];
+    document.getElementById('cliDestinoTexto').value = nome;
+    document.getElementById('sugestoesDestino').classList.add('hidden');
+    if (mkCliDestino) mkCliDestino.setLatLng(cliDestino);
+    else mkCliDestino = L.marker(cliDestino, { icon: icoDest }).addTo(mapCliente);
+    if (mapCliente) mapCliente.setView(cliDestino, 15);
+  }
+
+  if (cliDestino) calcularRotaCliente();
+}
+
+
