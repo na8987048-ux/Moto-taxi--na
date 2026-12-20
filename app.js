@@ -17,6 +17,14 @@ let corridaAvaliarId = null, notaSelecionada = 5, canalRealtime = null, corridaA
 function esc(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
+function limparTel(tel) {
+  let d = String(tel || '').replace(/\D/g, '');
+  if (d.startsWith('244') && d.length > 9) d = d.slice(3);
+  return d;
+}
+function telToEmail(tel) {
+  return `tel${limparTel(tel)}@mototaxina.com`;
+}
 function avisar(msg, notificar = false) {
   const t = document.getElementById('toast');
   t.innerText = msg; t.classList.remove('hidden');
@@ -31,10 +39,8 @@ function avatarPadrao(nome) {
 }
 function badgeEstado(est) {
   const m = {
-    pendente: ['b-pendente', '⏳ Pendente'],
-    aceite: ['b-aceite', '✅ Motorista a caminho'],
-    em_andamento: ['b-andamento', '🏍️ Em andamento'],
-    concluida: ['b-concluida', '🏁 Concluída'],
+    pendente: ['b-pendente', '⏳ Pendente'], aceite: ['b-aceite', '✅ Motorista a caminho'],
+    em_andamento: ['b-andamento', '🏍️ Em andamento'], concluida: ['b-concluida', '🏁 Concluída'],
     cancelada: ['b-cancelada', '❌ Cancelada']
   };
   const i = m[est] || ['b-pendente', est];
@@ -49,12 +55,29 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (session) await iniciarSessaoUsuario(session.user);
 });
 
-function mudarAuthTab(aba, btn) {
-  document.querySelectorAll('#authScreen .tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('formLogin').classList.toggle('hidden', aba !== 'login');
-  document.getElementById('formRegisto').classList.toggle('hidden', aba !== 'registo');
-  document.getElementById('formRecuperar').classList.toggle('hidden', aba !== 'recuperar');
+function mostrarTelaAuth(tela) {
+  document.getElementById('secLogin').classList.toggle('hidden', tela !== 'login');
+  document.getElementById('secRegisto').classList.toggle('hidden', tela !== 'registo');
+  document.getElementById('secRecuperar').classList.toggle('hidden', tela !== 'recuperar');
+  if (tela === 'registo') irEtapaRegisto(1, true);
+}
+function irEtapaRegisto(etapa, semValidar = false) {
+  if (!semValidar && etapa === 2) {
+    if (!document.getElementById('regNome').value.trim()) return avisar('Digite o seu nome completo.');
+  }
+  if (!semValidar && etapa === 3) {
+    const tel = limparTel(document.getElementById('regTelefone').value);
+    if (tel.length < 9) return avisar('Digite um número de telefone válido (9 dígitos).');
+    if (document.getElementById('regTipo').value === 'motorista') {
+      if (!document.getElementById('regMotoModelo').value.trim() || !document.getElementById('regMotoMatricula').value.trim()) {
+        return avisar('Informe os dados e matrícula da motorizada.');
+      }
+    }
+  }
+  [1, 2, 3].forEach(n => document.getElementById(`regStep${n}`).classList.toggle('hidden', n !== etapa));
+  const titulos = { 1: 'Etapa 1 de 3 • Dados Pessoais', 2: 'Etapa 2 de 3 • Telefone e Foto', 3: 'Etapa 3 de 3 • Palavra-passe' };
+  document.getElementById('regPassoIndicador').innerText = titulos[etapa];
+  document.getElementById('regProgressBar').style.width = etapa === 1 ? '33%' : etapa === 2 ? '66%' : '100%';
 }
 function toggleCamposMotorista() {
   document.getElementById('camposMotoristaReg').classList.toggle('hidden', document.getElementById('regTipo').value !== 'motorista');
@@ -70,19 +93,20 @@ async function uploadFotoPerfil(userId, file) {
 async function criarConta() {
   const tipo = document.getElementById('regTipo').value;
   const nome = document.getElementById('regNome').value.trim();
-  const telefone = document.getElementById('regTelefone').value.trim();
-  const email = document.getElementById('regEmail').value.trim();
+  const telefone = limparTel(document.getElementById('regTelefone').value);
   const senha = document.getElementById('regSenha').value;
+  const conf = document.getElementById('regSenhaConf').value;
   const fotoFile = document.getElementById('regFoto').files[0];
   const motoModelo = document.getElementById('regMotoModelo').value.trim();
   const motoMatricula = document.getElementById('regMotoMatricula').value.trim();
 
-  if (!nome || !telefone || !email || senha.length < 6) return avisar('Preencha nome, telefone, e-mail e senha (mín. 6).');
-  if (tipo === 'motorista' && (!motoModelo || !motoMatricula)) return avisar('Informe os dados e matrícula da motorizada.');
+  if (senha.length < 6) return avisar('A palavra-passe deve ter no mínimo 6 caracteres.');
+  if (senha !== conf) return avisar('As palavras-passe não coincidem.');
 
+  const email = telToEmail(telefone);
   avisar('Criando conta...');
   const { data, error } = await sb.auth.signUp({ email, password: senha });
-  if (error) return avisar('Erro: ' + error.message);
+  if (error) return avisar(error.message.includes('already') ? 'Este número de telefone já tem conta!' : 'Erro: ' + error.message);
   if (!data.session) return avisar('Desative "Confirm email" no Supabase Authentication.');
 
   const fotoUrl = await uploadFotoPerfil(data.user.id, fotoFile);
@@ -97,19 +121,20 @@ async function criarConta() {
   await iniciarSessaoUsuario(data.user);
 }
 async function fazerLogin() {
-  const email = document.getElementById('loginEmail').value.trim();
+  const tel = limparTel(document.getElementById('loginTel').value);
   const password = document.getElementById('loginSenha').value;
-  if (!email || !password) return avisar('Informe e-mail e palavra-passe.');
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return avisar('E-mail ou senha incorretos.');
+  if (tel.length < 9 || !password) return avisar('Informe o número de telefone e a senha.');
+  const { data, error } = await sb.auth.signInWithPassword({ email: telToEmail(tel), password });
+  if (error) return avisar('Número de telefone ou palavra-passe incorretos.');
   await iniciarSessaoUsuario(data.user);
 }
-async function recuperarSenha() {
-  const email = document.getElementById('recEmail').value.trim();
-  if (!email) return avisar('Digite o seu e-mail.');
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
-  if (error) return avisar('Erro: ' + error.message);
-  avisar('📧 Link de recuperação enviado para o seu e-mail!');
+function recuperarSenha() {
+  const tel = limparTel(document.getElementById('recTelefone').value);
+  if (tel.length < 9) return avisar('Digite o número de telefone da sua conta.');
+  const suporte = (configApp.telefone_apoio || '+244900000000').replace(/\D/g, '');
+  const msg = encodeURIComponent(`Olá Central Moto Táxi N.A, esqueci a palavra-passe da minha conta com o número ${tel}.`);
+  avisar('Abrindo solicitação de recuperação com a central...');
+  window.open(`https://wa.me/${suporte}?text=${msg}`, '_blank');
 }
 async function sairConta() {
   if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
@@ -168,7 +193,7 @@ function renderizarPerfil(cid) {
       <img src="${esc(p.foto_url || avatarPadrao(p.nome_completo))}" class="avatar-lg" />
       <h3 style="justify-content:center; margin-top:8px;">${esc(p.nome_completo)}</h3>
       <span class="badge b-aceite">${p.tipo.toUpperCase()}</span>
-      <p style="font-size:13px; color:var(--cinza); margin-top:6px;">${esc(p.email)}</p>
+      <p style="font-size:13px; color:var(--cinza); margin-top:6px;">📞 ${esc(p.telefone)}</p>
     </div>
     <div class="card">
       <h3>✏️ Editar Perfil</h3>
@@ -186,7 +211,7 @@ function renderizarPerfil(cid) {
 async function salvarPerfil(cid) {
   const upd = {
     nome_completo: document.getElementById(`editNome_${cid}`).value.trim(),
-    telefone: document.getElementById(`editTel_${cid}`).value.trim()
+    telefone: limparTel(document.getElementById(`editTel_${cid}`).value)
   };
   if (perfilAtual.tipo === 'motorista') {
     upd.moto_modelo = document.getElementById(`editMotoMod_${cid}`).value.trim();
@@ -320,16 +345,4 @@ async function carregarEstadoCliente() {
       ${c.estado === 'concluida' && !c.avaliacao ? `<button class="btn btn-sm btn-primary" onclick="abrirModalAvaliacao('${c.id}')">⭐ Avaliar</button>` : c.avaliacao ? `<div style="font-size:12px;color:#d97706;">${'★'.repeat(c.avaliacao)}</div>` : ''}
     </div>`).join('');
 }
-async function atualizarPinMotoristaNoMapaCliente() {
-  if (!corridaAtivaClienteObj || !corridaAtivaClienteObj.motorista_id || !mapCliente) return;
-  const { data: mot } = await sb.from('perfis').select('lat,lng').eq('id', corridaAtivaClienteObj.motorista_id).maybeSingle();
-  if (mot && mot.lat && mot.lng) {
-    const ico = L.divIcon({ className:'custom-icon', html:'🏍️', iconSize:[30,30], iconAnchor:[15,15] });
-    if (mkCliMotorista) mkCliMotorista.setLatLng([mot.lat, mot.lng]); else mkCliMotorista = L.marker([mot.lat, mot.lng], { icon: ico }).addTo(mapCliente);
-  }
-}
-async function cancelarCorridaCliente(id) { await sb.from('corridas').update({ estado: 'cancelada' }).eq('id', id); avisar('Cancelada.'); carregarEstadoCliente(); }
-function abrirModalAvaliacao(id) { corridaAvaliarId = id; selecionarEstrela(5); document.getElementById('avaliacaoComentario').value = ''; document.getElementById('modalAvaliacao').classList.remove('hidden'); }
-function fecharModalAvaliacao() { document.getElementById('modalAvaliacao').classList.add('hidden'); }
-function selecionarEstrela(n) { notaSelecionada = n; document.querySelectorAll('#estrelasBox span').forEach((s, i) => { s.innerText = i < n ? '★' : '☆'; s.style.color = i < n ? '#f59e0b' : '#9ca3af'; }); }
-async function enviarAvaliacao() { await sb.from('corridas').update({ avaliacao: notaSelecionada, comentario_avaliacao: document.getElementById('avaliacaoComentario').value.trim() }).eq('id', corridaAvaliarId); fecharModalAvaliacao(); avisar('⭐ Obrigado!'); carregarEstadoCliente(); }
+  
