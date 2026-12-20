@@ -163,6 +163,8 @@
   <div id="toast" class="hidden"></div>
 
   <!-- ================= TELA DE AUTENTICAÇÃO ================= -->
+  
+
   <div id="authScreen" class="container">
     <div class="card" style="text-align:center; background: linear-gradient(135deg,#111827,#1f2937); color:#fff;">
       <div style="font-size:42px;">🏍️</div>
@@ -171,66 +173,102 @@
     </div>
 
     <div class="card">
-      <div class="tabs-top">
-        <button class="tab-btn active" onclick="mudarAuthTab('login', this)">Iniciar Sessão</button>
-        <button class="tab-btn" onclick="mudarAuthTab('registo', this)">Criar Conta</button>
-        <button class="tab-btn" onclick="mudarAuthTab('recuperar', this)">Recuperar</button>
-      </div>
-
-      <!-- LOGIN -->
-      <div id="formLogin">
-        <label>E-mail</label>
-        <input type="email" id="loginEmail" placeholder="exemplo@email.com" />
+      <!-- 1. INICIAR SESSÃO (NO CENTRO) -->
+      <div id="secLogin">
+        <h3 style="justify-content:center; font-size:20px; margin-bottom:12px;">🔐 Iniciar Sessão</h3>
+        <label>Número de Telefone</label>
+        <input type="tel" id="loginTel" placeholder="Ex: 923 000 000" />
         <label>Palavra-passe</label>
         <input type="password" id="loginSenha" placeholder="******" />
         <button class="btn btn-primary" onclick="fazerLogin()">Entrar no Aplicativo</button>
-      </div>
 
-      <!-- CRIAR CONTA -->
-      <div id="formRegisto" class="hidden">
-        <label>Tipo de Utilizador</label>
-        <select id="regTipo" onchange="toggleCamposMotorista()">
-          <option value="cliente">🙋 Cliente (Passageiro)</option>
-          <option value="motorista">🏍️ Mototaxista (Motorista)</option>
-        </select>
-
-        <label>Nome Completo</label>
-        <input type="text" id="regNome" placeholder="Ex: João Manuel" />
-
-        <label>Número de Telefone</label>
-        <input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
-
-        <label>Fotografia de Perfil</label>
-        <input type="file" id="regFoto" accept="image/*" />
-
-        <div id="camposMotoristaReg" class="hidden">
-          <label>Dados da Motorizada (Marca/Cor)</label>
-          <input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
-          <label>Número de Identificação / Matrícula</label>
-          <input type="text" id="regMotoMatricula" placeholder="Ex: LD-45-89-AB" />
+        <!-- Recuperação de conta como link -->
+        <div style="text-align:center; margin-top:14px;">
+          <a href="#" onclick="mostrarTelaAuth('recuperar'); return false;" style="color:var(--azul); font-size:13px; font-weight:600; text-decoration:underline;">
+            Esqueceu a palavra-passe? Recuperar conta
+          </a>
         </div>
 
-        <label>E-mail</label>
-        <input type="email" id="regEmail" placeholder="seu@email.com" />
-
-        <label>Palavra-passe (mín. 6 caracteres)</label>
-        <input type="password" id="regSenha" placeholder="Crie uma senha" />
-
-        <button class="btn btn-primary" onclick="criarConta()">Registar Conta</button>
+        <!-- Criar conta depois de iniciar sessão -->
+        <hr style="border:none; border-top:1px solid #e5e7eb; margin:16px 0;" />
+        <p style="text-align:center; font-size:13px; color:var(--cinza); margin-bottom:6px;">Ainda não tem conta?</p>
+        <button class="btn btn-dark" style="margin-top:0;" onclick="mostrarTelaAuth('registo')">Criar Conta</button>
       </div>
 
-      <!-- RECUPERAR SENHA -->
-      <div id="formRecuperar" class="hidden">
-        <p style="font-size:13px; color:#4b5563; margin-bottom:8px;">
-          Informe o seu e-mail para receber o link de redefinição da palavra-passe.
+      <!-- 2. CRIAR CONTA (POR ETAPAS) -->
+      <div id="secRegisto" class="hidden">
+        <h3 style="justify-content:center; font-size:18px;">📝 Criar Conta</h3>
+        <p id="regPassoIndicador" style="text-align:center; font-size:12px; color:var(--primaria-esc); font-weight:700; margin-bottom:6px;">Etapa 1 de 3 • Dados Pessoais</p>
+        <div style="height:6px; background:#e5e7eb; border-radius:6px; overflow:hidden; margin-bottom:12px;">
+          <div id="regProgressBar" style="height:100%; width:33%; background:var(--primaria); transition:width 0.3s;"></div>
+        </div>
+
+        <!-- Etapa 1 -->
+        <div id="regStep1">
+          <label>Tipo de Utilizador</label>
+          <select id="regTipo" onchange="toggleCamposMotorista()">
+            <option value="cliente">🙋 Cliente (Passageiro)</option>
+            <option value="motorista">🏍️ Mototaxista (Motorista)</option>
+          </select>
+          <label>Nome Completo</label>
+          <input type="text" id="regNome" placeholder="Ex: João Manuel" />
+          <button class="btn btn-primary" onclick="irEtapaRegisto(2)">Próximo ➔</button>
+        </div>
+
+        <!-- Etapa 2 -->
+        <div id="regStep2" class="hidden">
+          <label>Número de Telefone</label>
+          <input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
+          <label>Fotografia de Perfil</label>
+          <input type="file" id="regFoto" accept="image/*" />
+          <div id="camposMotoristaReg" class="hidden">
+            <label>Dados da Motorizada (Marca/Cor)</label>
+            <input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
+            <label>Número de Identificação / Matrícula</label>
+            <input type="text" id="regMotoMatricula" placeholder="Ex: LD-45-89-AB" />
+          </div>
+          <div class="grid-2">
+            <button class="btn btn-outline" onclick="irEtapaRegisto(1)">⬅ Voltar</button>
+            <button class="btn btn-primary" onclick="irEtapaRegisto(3)">Próximo ➔</button>
+          </div>
+        </div>
+
+        <!-- Etapa 3 -->
+        <div id="regStep3" class="hidden">
+          <label>Crie uma Palavra-passe (mín. 6 caracteres)</label>
+          <input type="password" id="regSenha" placeholder="******" />
+          <label>Confirmar Palavra-passe</label>
+          <input type="password" id="regSenhaConf" placeholder="Repita a senha" />
+          <div class="grid-2">
+            <button class="btn btn-outline" onclick="irEtapaRegisto(2)">⬅ Voltar</button>
+            <button class="btn btn-green" onclick="criarConta()">✅ Registar</button>
+          </div>
+        </div>
+
+        <div style="text-align:center; margin-top:14px;">
+          <a href="#" onclick="mostrarTelaAuth('login'); return false;" style="color:var(--cinza); font-size:13px; text-decoration:none;">
+            Já tem conta? <strong style="color:var(--escuro); text-decoration:underline;">Iniciar Sessão</strong>
+          </a>
+        </div>
+      </div>
+
+      <!-- 3. RECUPERAÇÃO DE CONTA -->
+      <div id="secRecuperar" class="hidden">
+        <h3 style="justify-content:center; font-size:18px;">🔑 Recuperar Conta</h3>
+        <p style="font-size:13px; color:#4b5563; text-align:center; margin-bottom:10px;">
+          Informe o seu número de telefone para pedir a redefinição da senha junto da central.
         </p>
-        <label>E-mail da conta</label>
-        <input type="email" id="recEmail" placeholder="seu@email.com" />
-        <button class="btn btn-dark" onclick="recuperarSenha()">Enviar Link de Recuperação</button>
+        <label>Número de Telefone</label>
+        <input type="tel" id="recTelefone" placeholder="Ex: 923 000 000" />
+        <button class="btn btn-green" onclick="recuperarSenha()">💬 Solicitar Recuperação</button>
+        <div style="text-align:center; margin-top:14px;">
+          <a href="#" onclick="mostrarTelaAuth('login'); return false;" style="color:var(--azul); font-size:13px; text-decoration:underline;">
+            ⬅ Voltar para Iniciar Sessão
+          </a>
+        </div>
       </div>
     </div>
   </div>
-
   <!-- ================= PAINEL DO CLIENTE ================= -->
   <div id="clienteApp" class="hidden">
     <div class="container">
