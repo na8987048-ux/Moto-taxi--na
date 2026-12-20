@@ -1,3 +1,17 @@
+async function atualizarPinMotoristaNoMapaCliente() {
+  if (!corridaAtivaClienteObj || !corridaAtivaClienteObj.motorista_id || !mapCliente) return;
+  const { data: mot } = await sb.from('perfis').select('lat,lng').eq('id', corridaAtivaClienteObj.motorista_id).maybeSingle();
+  if (mot && mot.lat && mot.lng) {
+    const ico = L.divIcon({ className:'custom-icon', html:'🏍️', iconSize:[30,30], iconAnchor:[15,15] });
+    if (mkCliMotorista) mkCliMotorista.setLatLng([mot.lat, mot.lng]); else mkCliMotorista = L.marker([mot.lat, mot.lng], { icon: ico }).addTo(mapCliente);
+  }
+}
+async function cancelarCorridaCliente(id) { await sb.from('corridas').update({ estado: 'cancelada' }).eq('id', id); avisar('Cancelada.'); carregarEstadoCliente(); }
+function abrirModalAvaliacao(id) { corridaAvaliarId = id; selecionarEstrela(5); document.getElementById('avaliacaoComentario').value = ''; document.getElementById('modalAvaliacao').classList.remove('hidden'); }
+function fecharModalAvaliacao() { document.getElementById('modalAvaliacao').classList.add('hidden'); }
+function selecionarEstrela(n) { notaSelecionada = n; document.querySelectorAll('#estrelasBox span').forEach((s, i) => { s.innerText = i < n ? '★' : '☆'; s.style.color = i < n ? '#f59e0b' : '#9ca3af'; }); }
+async function enviarAvaliacao() { await sb.from('corridas').update({ avaliacao: notaSelecionada, comentario_avaliacao: document.getElementById('avaliacaoComentario').value.trim() }).eq('id', corridaAvaliarId); fecharModalAvaliacao(); avisar('⭐ Obrigado!'); carregarEstadoCliente(); }
+
 // === MOTOTAXISTA ===
 function iniciarMotorista() {
   document.getElementById('motoristaApp').classList.remove('hidden');
@@ -119,7 +133,7 @@ async function adminCarregarDados() {
     <div class="row-actions">${!m.aprovado ? `<button class="btn btn-sm btn-green" onclick="adminAlterarPerfil('${m.id}',{aprovado:true})">Aprovar</button>` : ''}
     <button class="btn btn-sm ${m.bloqueado ? 'btn-blue' : 'btn-red'}" onclick="adminAlterarPerfil('${m.id}',{bloqueado:${!m.bloqueado}})">${m.bloqueado ? 'Desbloquear' : 'Bloquear'}</button></div></div>`).join('');
   document.getElementById('admClientesLista').innerHTML = clis.map(c => `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
-    <div><strong>${esc(c.nome_completo)}</strong><br><span style="color:var(--cinza);">${esc(c.telefone)} • ${esc(c.email)}</span></div>
+    <div><strong>${esc(c.nome_completo)}</strong><br><span style="color:var(--cinza);">📞 ${esc(c.telefone)}</span></div>
     <button class="btn btn-sm ${c.bloqueado ? 'btn-blue' : 'btn-red'}" onclick="adminAlterarPerfil('${c.id}',{bloqueado:${!c.bloqueado}})">${c.bloqueado ? 'Desbloquear' : 'Bloquear'}</button></div>`).join('');
   const f = document.getElementById('admFiltroEstado').value;
   document.getElementById('admCorridasLista').innerHTML = lc.filter(c => f === 'todas' ? true : f === 'pendente' ? ['pendente','aceite','em_andamento'].includes(c.estado) : c.estado === f).map(c => `
@@ -134,8 +148,9 @@ async function adminSalvarPrecos() {
   configApp = { id: 1, tarifa_base, preco_km, telefone_apoio }; avisar('💲 Preços salvos!');
 }
 async function adminCadastrarCliente() {
-  const nome = document.getElementById('admCliNome').value.trim(), tel = document.getElementById('admCliTel').value.trim(), email = document.getElementById('admCliEmail').value.trim(), senha = document.getElementById('admCliSenha').value;
-  if (!nome || !email || senha.length < 6) return avisar('Preencha nome, email e senha (mín. 6).');
+  const nome = document.getElementById('admCliNome').value.trim(), tel = limparTel(document.getElementById('admCliTel').value), senha = document.getElementById('admCliSenha').value;
+  if (!nome || tel.length < 9 || senha.length < 6) return avisar('Preencha nome, telefone (9 dígitos) e senha (mín. 6).');
+  const email = telToEmail(tel);
   const sbTemp = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await sbTemp.auth.signUp({ email, password: senha });
   if (error) return avisar('Erro: ' + error.message);
