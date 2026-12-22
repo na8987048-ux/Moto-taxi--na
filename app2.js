@@ -5,55 +5,40 @@ function dentroDeLuandaBengo(lat, lng) { return lat >= -9.85 && lat <= -7.95 && 
 function semAcento(txt) { return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
 // === TABELA DE PREÇOS EXATA (PASSAGEIRO E CARGAS) ===
+function categoriaDistancia(km) {
+  if (km <= 2) return 'Curta (0–2 km)';
+  if (km <= 5) return 'Média (2–5 km)';
+  if (km <= 10) return 'Longa (5–10 km)';
+  if (km <= 15) return 'Muito longa (10–15 km)';
+  if (km <= 20) return 'Extra longa (15–20 km)';
+  return 'Acima de 20 km';
+}
+
 function calcularPrecoTabela(km, tipo) {
   if (tipo === 'carga') {
-    if (km <= 0.5) return 700;
     if (km <= 1.1) return 750;
-    if (km <= 1.6) return 800;
     if (km <= 2.1) return 850;
-    if (km <= 2.6) return 1000;
     if (km <= 3.1) return 1050;
-    if (km <= 4.1) return 1500;
-    return 1500 + Math.round((km - 4.1) * Number(configApp.preco_km || 300));
+    if (km <= 5) return 1500;
+    if (km <= 10) return 2000;
+    if (km <= 15) return 2600;
+    if (km <= 20) return 3200;
+    return 3200 + Math.round((km - 20) * Number(configApp.preco_km || 250));
   }
-  if (km <= 0.3) return 300;
-  if (km <= 0.7) return 400;
-  if (km <= 1.1) return 450;
-  if (km <= 1.5) return 550;
-  if (km <= 1.8) return 600;
-  if (km <= 2.1) return 650;
-  if (km <= 2.5) return 750;
-  if (km <= 2.8) return 800;
-  if (km <= 3.1) return 850;
-  if (km <= 3.5) return 1100;
-  if (km <= 3.8) return 1200;
-  if (km <= 4.1) return 1250;
-  if (km <= 4.6) return 1400;
-  if (km <= 5.1) return 1500;
-  return 1500 + Math.round((km - 5.1) * Number(configApp.preco_km || 250));
+  if (km <= 2) return 400;
+  if (km <= 5) return 700;
+  if (km <= 10) return 1200;
+  if (km <= 15) return 1800;
+  if (km <= 20) return 2500;
+  return 2500 + Math.round((km - 20) * Number(configApp.preco_km || 200));
 }
 
 function recalcularSePossivel() {
   if (!cliDestino) return;
   const tipo = document.getElementById('cliTipoServico').value;
   cliPrecoEst = calcularPrecoTabela(cliDistKm, tipo);
-  document.getElementById('cliDistTxt').innerText = `${cliDistKm} km`;
+  document.getElementById('cliDistTxt').innerText = `${cliDistKm} km • ${categoriaDistancia(cliDistKm)}`;
   document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} Kz`;
-}
-
-function definirPinoOrigem(lat, lng) {
-  cliOrigem = [lat, lng];
-  const icoO = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
-  if (mkCliOrigem) mkCliOrigem.setLatLng(cliOrigem);
-  else {
-    mkCliOrigem = L.marker(cliOrigem, { icon: icoO, draggable: true }).addTo(mapCliente);
-    mkCliOrigem.on('dragend', () => {
-      const p = mkCliOrigem.getLatLng(); cliOrigem = [p.lat, p.lng];
-      const inp = document.getElementById('cliOrigemTexto');
-      if (!inp.value.trim() || inp.value.startsWith('Partida (')) inp.value = `Partida (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})`;
-      if (cliDestino) calcularRotaCliente();
-    });
-  }
 }
 
 function definirPinoDestino(lat, lng) {
