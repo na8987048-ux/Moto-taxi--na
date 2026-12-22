@@ -231,7 +231,11 @@
           <div id="sugestoesDestino" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:150px; overflow-y:auto;"></div>
 
           <button class="btn btn-sm btn-amber" style="width:100%; margin-top:8px;" onclick="tracarRotaDireta()">🗺️ Traçar Trajetória no Mapa e Ver Preço</button>
-
+<div class="row-actions">
+            <button class="btn btn-sm btn-blue" onclick="usarMeuGPSCliente()">🎯 Minha Localização</button>
+            <button class="btn btn-sm btn-outline" onclick="cliModoMapa='origem';avisar('Toque no mapa para marcar a Partida')">1. Marcar Partida</button>
+            <button class="btn btn-sm btn-amber" onclick="cliModoMapa='destino';avisar('Toque no mapa para marcar o Destino')">2. Marcar Destino</button>
+          </div>
           <div id="mapCliente" class="map-box"></div>
 
           <div class="grid-2" style="margin-top:8px;">
