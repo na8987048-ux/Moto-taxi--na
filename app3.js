@@ -2,14 +2,12 @@
 function iniciarMotorista() {
   document.getElementById('motoristaApp').classList.remove('hidden');
   renderizarPerfil('motTabPerfil'); renderizarApoio('motTabApoio');
-  document.getElementById('motInfoMoto').innerText = `${perfilAtual.moto_modelo || ''} • ${perfilAtual.moto_matricula || ''}`;
+  document.getElementById('motInfoMoto').innerText = `${perfilAtual.moto_modelo || ''} • ${perfilAtual.moto_matricula || ''} • 📍 ${perfilAtual.zona_atuacao || 'Luanda'}`;
   if (!perfilAtual.aprovado) { document.getElementById('motAvisoAprovacao').classList.remove('hidden'); document.getElementById('btnToggleDisp').disabled = true; }
   atualizarUIMotoristaDisponivel();
   setTimeout(() => {
-    mapMotorista = L.map('mapMotorista', {
-      zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 8
-    }).setView([-8.8390, 13.2894], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapMotorista);
+    mapMotorista = L.map('mapMotorista', { zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 8 }).setView([-8.8390, 13.2894], 13);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(mapMotorista);
     iniciarGPSMotorista(); carregarEstadoMotorista();
   }, 150);
   setInterval(() => { if (perfilAtual && perfilAtual.tipo === 'motorista') carregarEstadoMotorista(); }, 8000);
@@ -50,8 +48,14 @@ async function carregarEstadoMotorista() {
   const boxA = document.getElementById('motCorridaAtivaBox');
   if (ativa) {
     boxA.classList.remove('hidden'); const cli = ativa.cliente || {};
-    boxA.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>Corrida em Curso</strong>${badgeEstado(ativa.estado)}</div>
-      <p style="font-size:13px;margin:8px 0;">👤 <strong>${esc(cli.nome_completo)}</strong> (<a href="tel:${esc(cli.telefone)}">${esc(cli.telefone)}</a>)<br>📍 ${esc(ativa.origem_texto)} → 🏁 ${esc(ativa.destino_texto)}<br>💰 <strong>${ativa.preco_estimado} Kz</strong></p>
+    boxA.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>${ativa.tipo_servico === 'carga' ? '📦 Transporte de Carga' : '🏍️ Viagem em Curso'}</strong>${badgeEstado(ativa.estado)}</div>
+      <p style="font-size:13px;margin:8px 0;">👤 <strong>${esc(cli.nome_completo)}</strong><br>📍 ${esc(ativa.origem_texto)} → 🏁 ${esc(ativa.destino_texto)}<br>💰 <strong>${ativa.preco_estimado} Kz</strong> (${ativa.distancia_km} km)</p>
+      ${ativa.descricao_roupa ? `<div style="background:#fef3c7;padding:8px;border-radius:8px;font-size:12px;margin-bottom:6px;">👕 <strong>Roupa / Ref.:</strong> ${esc(ativa.descricao_roupa)}</div>` : ''}
+      ${ativa.foto_roupa_url ? `<img src="${esc(ativa.foto_roupa_url)}" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px;" />` : ''}
+      <div class="grid-2" style="margin-bottom:8px;">
+        <a href="tel:${esc(cli.telefone)}" class="btn btn-sm btn-dark" style="margin:0;text-decoration:none;">📞 Ligar</a>
+        <a href="${whatsappLink(cli.telefone)}" target="_blank" class="btn btn-sm btn-green" style="margin:0;text-decoration:none;">💬 WhatsApp</a>
+      </div>
       <div class="row-actions">${ativa.estado === 'aceite' ? `<button class="btn btn-blue" onclick="atualizarEstadoCorridaMot('${ativa.id}','em_andamento')">▶️ Iniciar</button>` : `<button class="btn btn-green" onclick="atualizarEstadoCorridaMot('${ativa.id}','concluida')">🏁 Concluir</button>`}</div>`;
     if (mapMotorista) {
       const ico = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
@@ -69,7 +73,9 @@ async function carregarEstadoMotorista() {
     const filt = (pend || []).filter(c => !motCorridasRecusadas.has(c.id));
     boxP.innerHTML = filt.length === 0 ? '<p style="font-size:13px;color:var(--cinza);">Sem solicitações.</p>' : filt.map(c => `
       <div style="border-bottom:1px solid #e5e7eb;padding:10px 0;">
-        <strong>${c.preco_estimado} Kz</strong> • ${c.distancia_km} km<br><span style="font-size:12px;">👤 ${esc(c.cliente?.nome_completo)} • 📍 ${esc(c.origem_texto)} → 🏁 ${esc(c.destino_texto)}</span>
+        <strong>${c.preco_estimado} Kz</strong> • ${c.distancia_km} km • ${c.tipo_servico === 'carga' ? '📦 Carga' : '🏍️ Passageiro'}<br>
+        <span style="font-size:12px;">👤 ${esc(c.cliente?.nome_completo)}<br>📍 ${esc(c.origem_texto)} → 🏁 ${esc(c.destino_texto)}</span>
+        ${c.descricao_roupa ? `<div style="font-size:11px;color:#92400e;margin-top:3px;">👕 ${esc(c.descricao_roupa)}</div>` : ''}
         <div class="row-actions"><button class="btn btn-sm btn-green" onclick="aceitarPedido('${c.id}')">✅ Aceitar</button><button class="btn btn-sm btn-outline" onclick="recusarPedido('${c.id}')">✖️ Recusar</button></div>
       </div>`).join('');
   }
@@ -117,7 +123,7 @@ async function adminCarregarDados() {
     <div class="stat-box" style="grid-column:span 2;"><div class="stat-val" style="color:var(--azul);">${fat} Kz</div><div class="stat-lbl">Total Pagamentos</div></div>`;
   document.getElementById('admPagamentosLista').innerHTML = conc.map(c => `<div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:13px;"><strong>${c.preco_estimado} Kz</strong> (${esc(c.metodo_pagamento)}) — ${esc(c.cliente?.nome_completo)} ➔ ${esc(c.motorista?.nome_completo)}</div>`).join('') || 'Sem pagamentos.';
   document.getElementById('admMotoristasLista').innerHTML = mots.map(m => `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;font-size:13px;">
-    <strong>${esc(m.nome_completo)}</strong> (${esc(m.telefone)})<br>🏍️ ${esc(m.moto_modelo)} • <strong>${esc(m.moto_matricula)}</strong><br>${m.aprovado ? '✅ Aprovado' : '⏳ Pendente'} | ${m.bloqueado ? '⛔ Bloqueado' : 'Ativo'}
+    <strong>${esc(m.nome_completo)}</strong> (${esc(m.telefone)}) • 📍 ${esc(m.zona_atuacao || '---')}<br>🏍️ ${esc(m.moto_modelo)} • <strong>${esc(m.moto_matricula)}</strong><br>${m.aprovado ? '✅ Aprovado' : '⏳ Pendente'} | ${m.bloqueado ? '⛔ Bloqueado' : 'Ativo'}
     <div class="row-actions">${!m.aprovado ? `<button class="btn btn-sm btn-green" onclick="adminAlterarPerfil('${m.id}',{aprovado:true})">Aprovar</button>` : ''}
     <button class="btn btn-sm ${m.bloqueado ? 'btn-blue' : 'btn-red'}" onclick="adminAlterarPerfil('${m.id}',{bloqueado:${!m.bloqueado}})">${m.bloqueado ? 'Desbloquear' : 'Bloquear'}</button></div></div>`).join('');
   document.getElementById('admClientesLista').innerHTML = clis.map(c => `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
@@ -125,7 +131,7 @@ async function adminCarregarDados() {
     <button class="btn btn-sm ${c.bloqueado ? 'btn-blue' : 'btn-red'}" onclick="adminAlterarPerfil('${c.id}',{bloqueado:${!c.bloqueado}})">${c.bloqueado ? 'Desbloquear' : 'Bloquear'}</button></div>`).join('');
   const f = document.getElementById('admFiltroEstado').value;
   document.getElementById('admCorridasLista').innerHTML = lc.filter(c => f === 'todas' ? true : f === 'pendente' ? ['pendente','aceite','em_andamento'].includes(c.estado) : c.estado === f).map(c => `
-    <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:12px;"><div style="display:flex;justify-content:space-between;"><strong>${c.preco_estimado} Kz</strong>${badgeEstado(c.estado)}</div>
+    <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:12px;"><div style="display:flex;justify-content:space-between;"><strong>${c.preco_estimado} Kz (${c.tipo_servico === 'carga' ? 'Carga' : 'Viagem'})</strong>${badgeEstado(c.estado)}</div>
     <div>Cliente: ${esc(c.cliente?.nome_completo)} | Moto: ${esc(c.motorista?.nome_completo || '---')}</div></div>`).join('');
 }
 async function adminAlterarPerfil(id, c) { await sb.from('perfis').update(c).eq('id', id); avisar('✅ Atualizado!'); adminCarregarDados(); }
