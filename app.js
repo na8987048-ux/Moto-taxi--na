@@ -1,4 +1,5 @@
-
+window.onerror = (m, s, l) => alert('ERRO: ' + m + ' | L:' + l + ' | ' + s);
+window.onunhandledrejection = (e) => alert('ERRO ASYNC: ' + (e.reason?.message || e.reason));
 window.onerror = (m, s, l) => alert('ERRO: ' + m + ' | Linha: ' + l + ' | ' + s);
 
 const SUPABASE_URL = 'https://aonabgrffcqbmjctaygp.supabase.co';
