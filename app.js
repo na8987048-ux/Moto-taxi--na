@@ -1,3 +1,6 @@
+
+window.onerror = (m, s, l) => alert('ERRO: ' + m + ' | Linha: ' + l + ' | ' + s);
+
 const SUPABASE_URL = 'https://aonabgrffcqbmjctaygp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_QVAQeE3VE6mBLVaNN5vyHQ_0ETZ0wi_';
 
