@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt"><body style="text-align:center;font-family:Arial;padding:24px;background:#f3f4f6;">
+  <h2>Logotipo CabeMotos N.A (512x512 PNG)</h2>
+  <canvas id="c" width="512" height="512" style="width:220px;border-radius:36px;box-shadow:0 4px 12px rgba(0,0,0,0.2);"></canvas><br><br>
+  <button onclick="baixar()" style="padding:14px 24px;font-size:16px;font-weight:bold;background:#ff3b1d;color:#fff;border:none;border-radius:12px;">⬇️ Baixar icon-512.png</button>
+  <script>
+    const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+    ctx.fillStyle='#111827'; ctx.fillRect(0,0,512,512);
+    ctx.strokeStyle='#ff3b1d'; ctx.lineWidth=14; ctx.beginPath(); ctx.roundRect(22,22,468,468,85); ctx.stroke();
+    ctx.fillStyle='#ff3b1d'; ctx.beginPath(); ctx.arc(256,165,92,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=12; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(212,190,22,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(300,190,22,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(212,190); ctx.lineTo(242,148); ctx.lineTo(278,148); ctx.lineTo(292,124); ctx.lineTo(308,124); ctx.moveTo(290,128); ctx.lineTo(300,190); ctx.stroke();
+    ctx.font='900 58px Arial'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText('CabeMotos',256,328);
+    ctx.fillStyle='#ff3b1d'; ctx.beginPath(); ctx.roundRect(166,362,180,66,33); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='900 44px Arial'; ctx.fillText('N.A',256,410);
+    function baixar(){ const a=document.createElement('a'); a.download='icon-512.png'; a.href=cv.toDataURL('image/png'); a.click(); }
+  </script>
+</body></html>
