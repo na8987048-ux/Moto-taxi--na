@@ -3,155 +3,73 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#f59e0b" />
-  <title>Moto Táxi N.A • CabeMotos</title>
-
-  <!-- Mapa Leaflet e Supabase -->
+  <meta name="theme-color" content="#ff3b1d" />
+  <title>CabeMotos N.A • Moto Táxi</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    :root {
-      --primaria: #f59e0b;
-      --primaria-esc: #d97706;
-      --escuro: #111827;
-      --fundo: #f3f4f6;
-      --branco: #ffffff;
-      --verde: #16a34a;
-      --vermelho: #dc2626;
-      --azul: #2563eb;
-      --cinza: #6b7280;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-    body { background: var(--fundo); color: var(--escuro); min-height: 100vh; padding-bottom: 75px; }
-    .hidden { display: none !important; }
-
-    /* Cabeçalho */
-    header {
-      background: var(--escuro);
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 900;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo-badge {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--primaria), #fbbf24);
-      color: var(--escuro); font-weight: 900; font-size: 14px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      line-height: 1; box-shadow: 0 2px 6px rgba(245,158,11,0.4);
-    }
-    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
-    .brand-sub { font-size: 11px; color: #fbbf24; }
-    .user-chip {
-      display: flex; align-items: center; gap: 8px; font-size: 12px;
-      background: rgba(255,255,255,0.1); padding: 4px 10px 4px 4px; border-radius: 20px;
-    }
-    .avatar-sm { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #374151; }
-    .avatar-lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: #e5e7eb; border: 3px solid var(--primaria); }
-
-    /* Notificação Toast */
-    #toast {
-      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
-      background: var(--escuro); color: #fff; padding: 12px 18px;
-      border-radius: 12px; font-size: 14px; z-index: 2000;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.3); max-width: 92%;
-      border-left: 4px solid var(--primaria); animation: fadeIn 0.2s ease;
-    }
-    @keyframes fadeIn { from { opacity: 0; top: 55px; } to { opacity: 1; top: 70px; } }
-
-    /* Containers e Cards */
-    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
-    .card {
-      background: var(--branco); border-radius: 16px; padding: 16px;
-      margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-    .card h3 { font-size: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
-
-    /* Formulários e Botões */
-    label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin: 10px 0 4px; }
-    input, select, textarea {
-      width: 100%; padding: 11px 12px; border: 1.5px solid #d1d5db;
-      border-radius: 10px; font-size: 14px; background: #fff;
-    }
-    input:focus, select:focus { outline: none; border-color: var(--primaria); }
-
-    .btn {
-      width: 100%; padding: 12px; border: none; border-radius: 12px;
-      font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    }
-    .btn-primary { background: var(--primaria); color: var(--escuro); }
-    .btn-primary:active { background: var(--primaria-esc); }
-    .btn-dark { background: var(--escuro); color: #fff; }
-    .btn-green { background: var(--verde); color: #fff; }
-    .btn-red { background: var(--vermelho); color: #fff; }
-    .btn-blue { background: var(--azul); color: #fff; }
-    .btn-outline { background: transparent; border: 1.5px solid #d1d5db; color: var(--escuro); }
-    .btn-sm { padding: 7px 10px; font-size: 12px; width: auto; margin-top: 4px; border-radius: 8px; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    /* Tabs de Autenticação e Navegação */
-    .tabs-top { display: flex; gap: 6px; margin-bottom: 14px; background: #e5e7eb; padding: 4px; border-radius: 12px; }
-    .tab-btn {
-      flex: 1; padding: 9px; border: none; border-radius: 9px; font-size: 13px;
-      font-weight: 700; background: transparent; cursor: pointer; color: #4b5563;
-    }
-    .tab-btn.active { background: #fff; color: var(--escuro); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 66px;
-      background: #fff; display: flex; border-top: 1px solid #e5e7eb; z-index: 950;
-      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
-    }
-    .nav-item {
-      flex: 1; border: none; background: none; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; font-size: 11px; color: var(--cinza);
-      font-weight: 600; cursor: pointer; gap: 2px;
-    }
-    .nav-item span.ico { font-size: 20px; }
-    .nav-item.active { color: var(--primaria-esc); }
-
-    /* Mapas */
-    .map-box { height: 290px; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; margin: 10px 0; position: relative; }
-    .custom-icon { font-size: 26px; text-align: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
-
-    /* Badges e Listas */
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
-    .b-pendente { background: #fef3c7; color: #92400e; }
-    .b-aceite { background: #dbeafe; color: #1e40af; }
-    .b-andamento { background: #e0e7ff; color: #3730a3; }
-    .b-concluida { background: #dcfce7; color: #166534; }
-    .b-cancelada { background: #fee2e2; color: #991b1b; }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .stat-box { background: #f9fafb; padding: 12px; border-radius: 12px; text-align: center; border: 1px solid #e5e7eb; }
-    .stat-val { font-size: 20px; font-weight: 800; color: var(--escuro); }
-    .stat-lbl { font-size: 11px; color: var(--cinza); margin-top: 2px; }
-
-    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .stars { font-size: 26px; cursor: pointer; letter-spacing: 4px; }
-  </style>
 </head>
 <body>
 
-  <!-- CABEÇALHO -->
-  <header>
-    <div class="brand">
-      <div class="logo-badge">
-        <span>🏍️</span>
-        <span>N.A</span>
+  <!-- TELA INICIAL ESTILO YANGO -->
+  <div id="welcomeScreen" class="welcome-screen">
+    <div class="welcome-top">
+      <svg width="42" height="42" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="110" fill="#111827"/>
+        <rect x="18" y="18" width="476" height="476" rx="94" fill="none" stroke="#ff3b1d" stroke-width="14"/>
+        <circle cx="256" cy="180" r="95" fill="#ff3b1d"/>
+        <circle cx="212" cy="205" r="22" fill="none" stroke="#fff" stroke-width="12"/>
+        <circle cx="300" cy="205" r="22" fill="none" stroke="#fff" stroke-width="12"/>
+        <path d="M212 205 L242 162 L278 162 L292 138 L308 138 M290 142 L300 205" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+        <text x="256" y="385" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="95" fill="#fff">N.A</text>
+      </svg>
+      <span class="welcome-brand">CabeMotos N.A</span>
+    </div>
+
+    <div class="welcome-hero">
+      <h1>CONFIÁVEIS E<br>ECONÓMICAS</h1>
+      <div class="welcome-hero-row">
+        <span>VIAGENS</span>
+        <!-- Moto estilizada igual à imagem -->
+        <svg width="115" height="65" viewBox="0 0 180 100">
+          <circle cx="42" cy="72" r="18" fill="#111827"/><circle cx="42" cy="72" r="8" fill="#e5e7eb"/>
+          <circle cx="138" cy="72" r="18" fill="#111827"/><circle cx="138" cy="72" r="8" fill="#e5e7eb"/>
+          <path d="M42 72 L72 42 L116 42 L138 72" fill="none" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
+          <path d="M56 38 Q92 28 118 44 L104 62 L58 62 Z" fill="#f3f4f6" stroke="#111827" stroke-width="3"/>
+          <path d="M84 36 L104 36 L96 62 L78 62 Z" fill="#ff3b1d"/>
+          <path d="M114 40 L124 22 L138 22" fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="132" cy="36" r="6" fill="#ff3b1d"/>
+        </svg>
       </div>
+      <p class="welcome-sub">
+        Chegue rápido ao seu destino em Luanda e Bengo sem enfrentar trânsito — ou faça dinheiro todos os dias com a sua motorizada!
+      </p>
+      <div class="welcome-badges">
+        <span class="welcome-pill">⚡ Moto rápida</span>
+        <span class="welcome-pill">📦 Entregas e cargas</span>
+        <span class="welcome-pill">💰 Preços justos em Kz</span>
+      </div>
+    </div>
+
+    <div>
+      <button class="btn-yango" onclick="abrirAuth()">Iniciar sessão com o número de telefone</button>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO DO APP (OCULTO NA TELA INICIAL) -->
+  <header id="appHeader" class="hidden">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="110" fill="#ff3b1d"/>
+        <circle cx="208" cy="210" r="30" fill="none" stroke="#fff" stroke-width="16"/>
+        <circle cx="308" cy="210" r="30" fill="none" stroke="#fff" stroke-width="16"/>
+        <path d="M208 210 L244 150 L286 150 L300 120 L318 120 M298 126 L308 210" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+        <text x="256" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="130" fill="#fff">N.A</text>
+      </svg>
       <div>
-        <div class="brand-title">Moto Táxi N.A</div>
-        <div class="brand-sub">CabeMotos • Mobilidade Rápida</div>
+        <div class="brand-title">CabeMotos N.A</div>
+        <div class="brand-sub">Moto Táxi & Cargas</div>
       </div>
     </div>
     <div id="headerUser" class="user-chip hidden" onclick="abrirPerfilRapido()">
@@ -163,65 +81,63 @@
   <div id="toast" class="hidden"></div>
 
   <!-- ================= TELA DE AUTENTICAÇÃO ================= -->
-  
-
-  <div id="authScreen" class="container">
-    <div class="card" style="text-align:center; background: linear-gradient(135deg,#111827,#1f2937); color:#fff;">
-      <div style="font-size:42px;">🏍️</div>
-      <h2 style="margin:6px 0;">Moto Táxi N.A</h2>
-      <p style="font-size:13px; color:#d1d5db;">Viagens seguras e rápidas na palma da mão</p>
-    </div>
-
+  <div id="authScreen" class="container hidden">
     <div class="card">
-      <!-- 1. INICIAR SESSÃO (NO CENTRO) -->
       <div id="secLogin">
-        <h3 style="justify-content:center; font-size:20px; margin-bottom:12px;">🔐 Iniciar Sessão</h3>
-        <label>Número de Telefone</label>
+        <h3 style="justify-content:center; font-size:20px; margin-bottom:10px;">🔐 Iniciar Sessão</h3>
+        <p style="text-align:center; font-size:12px; color:var(--cinza); margin-bottom:12px;">Entre com o seu número de telefone para viajar ou trabalhar.</p>
+        <label>Número de Telefone / WhatsApp</label>
         <input type="tel" id="loginTel" placeholder="Ex: 923 000 000" />
         <label>Palavra-passe</label>
-        <input type="password" id="loginSenha" placeholder="******" />
+        <div class="pwd-wrap">
+          <input type="password" id="loginSenha" placeholder="Digite a sua senha" />
+          <button type="button" class="pwd-eye" onclick="verSenha('loginSenha', this)">👁️</button>
+        </div>
         <button class="btn btn-primary" onclick="fazerLogin()">Entrar no Aplicativo</button>
 
-        <!-- Recuperação de conta como link -->
         <div style="text-align:center; margin-top:14px;">
           <a href="#" onclick="mostrarTelaAuth('recuperar'); return false;" style="color:var(--azul); font-size:13px; font-weight:600; text-decoration:underline;">
             Esqueceu a palavra-passe? Recuperar conta
           </a>
         </div>
 
-        <!-- Criar conta depois de iniciar sessão -->
         <hr style="border:none; border-top:1px solid #e5e7eb; margin:16px 0;" />
-        <p style="text-align:center; font-size:13px; color:var(--cinza); margin-bottom:6px;">Ainda não tem conta?</p>
-        <button class="btn btn-dark" style="margin-top:0;" onclick="mostrarTelaAuth('registo')">Criar Conta</button>
+        <p style="text-align:center; font-size:13px; color:var(--cinza); margin-bottom:6px;">Novo na CabeMotos N.A?</p>
+        <button class="btn btn-dark" style="margin-top:0;" onclick="mostrarTelaAuth('registo')">Criar Conta Grátis</button>
       </div>
 
-      <!-- 2. CRIAR CONTA (POR ETAPAS) -->
+      <!-- CRIAR CONTA EM 3 ETAPAS -->
       <div id="secRegisto" class="hidden">
         <h3 style="justify-content:center; font-size:18px;">📝 Criar Conta</h3>
-        <p id="regPassoIndicador" style="text-align:center; font-size:12px; color:var(--primaria-esc); font-weight:700; margin-bottom:6px;">Etapa 1 de 3 • Dados Pessoais</p>
+        <p id="regPassoIndicador" style="text-align:center; font-size:12px; color:var(--yango); font-weight:700; margin-bottom:6px;">Etapa 1 de 3 • Quem é você?</p>
         <div style="height:6px; background:#e5e7eb; border-radius:6px; overflow:hidden; margin-bottom:12px;">
-          <div id="regProgressBar" style="height:100%; width:33%; background:var(--primaria); transition:width 0.3s;"></div>
+          <div id="regProgressBar" style="height:100%; width:33%; background:var(--yango); transition:width 0.3s;"></div>
         </div>
 
-        <!-- Etapa 1 -->
         <div id="regStep1">
+          <div id="msgAtracaoReg" style="background:#fff5f3; border:1px solid #fecaca; padding:10px; border-radius:10px; font-size:12px; color:#991b1b; margin-bottom:8px;">
+            🚀 <strong>Viaje sem trânsito!</strong> Peça um moto-táxi perto de si em segundos.
+          </div>
           <label>Tipo de Utilizador</label>
           <select id="regTipo" onchange="toggleCamposMotorista()">
-            <option value="cliente">🙋 Cliente (Passageiro)</option>
-            <option value="motorista">🏍️ Mototaxista (Motorista)</option>
+            <option value="cliente">🙋 Cliente (Quero viajar / enviar carga)</option>
+            <option value="motorista">🏍️ Mototaxista (Quero ganhar dinheiro)</option>
           </select>
           <label>Nome Completo</label>
           <input type="text" id="regNome" placeholder="Ex: João Manuel" />
           <button class="btn btn-primary" onclick="irEtapaRegisto(2)">Próximo ➔</button>
         </div>
 
-        <!-- Etapa 2 -->
         <div id="regStep2" class="hidden">
-          <label>Número de Telefone</label>
+          <label id="lblRegTel">Número de Telefone</label>
           <input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
-          <label>Fotografia de Perfil</label>
+          <label id="lblRegFoto">Fotografia de Perfil</label>
           <input type="file" id="regFoto" accept="image/*" />
+          <p id="regFotoObrigMsg" class="hidden" style="font-size:11px; color:var(--yango); font-weight:700; margin-top:3px;">📸 Obrigatório para segurança dos clientes!</p>
+
           <div id="camposMotoristaReg" class="hidden">
+            <label>Zona ou Bairro onde atua</label>
+            <input type="text" id="regZonaAtuacao" placeholder="Ex: Kilamba, Talatona, Benfica, Viana..." />
             <label>Dados da Motorizada (Marca/Cor)</label>
             <input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
             <label>Número de Identificação / Matrícula</label>
@@ -233,12 +149,18 @@
           </div>
         </div>
 
-        <!-- Etapa 3 -->
         <div id="regStep3" class="hidden">
           <label>Crie uma Palavra-passe (mín. 6 caracteres)</label>
-          <input type="password" id="regSenha" placeholder="******" />
+          <div class="pwd-wrap">
+            <input type="password" id="regSenha" placeholder="******" oninput="verificarSenhasIguais()" />
+            <button type="button" class="pwd-eye" onclick="verSenha('regSenha', this)">👁️</button>
+          </div>
           <label>Confirmar Palavra-passe</label>
-          <input type="password" id="regSenhaConf" placeholder="Repita a senha" />
+          <div class="pwd-wrap">
+            <input type="password" id="regSenhaConf" placeholder="Repita a senha" oninput="verificarSenhasIguais()" />
+            <button type="button" class="pwd-eye" onclick="verSenha('regSenhaConf', this)">👁️</button>
+          </div>
+          <p id="regSenhaMatchMsg" style="font-size:12px; margin-top:6px; font-weight:700;"></p>
           <div class="grid-2">
             <button class="btn btn-outline" onclick="irEtapaRegisto(2)">⬅ Voltar</button>
             <button class="btn btn-green" onclick="criarConta()">✅ Registar</button>
@@ -252,15 +174,15 @@
         </div>
       </div>
 
-      <!-- 3. RECUPERAÇÃO DE CONTA -->
+      <!-- RECUPERAR CONTA -->
       <div id="secRecuperar" class="hidden">
         <h3 style="justify-content:center; font-size:18px;">🔑 Recuperar Conta</h3>
         <p style="font-size:13px; color:#4b5563; text-align:center; margin-bottom:10px;">
-          Informe o seu número de telefone para pedir a redefinição da senha junto da central.
+          Informe o seu número de telefone para solicitar a recuperação à nossa central.
         </p>
         <label>Número de Telefone</label>
         <input type="tel" id="recTelefone" placeholder="Ex: 923 000 000" />
-        <button class="btn btn-green" onclick="recuperarSenha()">💬 Solicitar Recuperação</button>
+        <button class="btn btn-green" onclick="recuperarSenha()">💬 Solicitar no WhatsApp</button>
         <div style="text-align:center; margin-top:14px;">
           <a href="#" onclick="mostrarTelaAuth('login'); return false;" style="color:var(--azul); font-size:13px; text-decoration:underline;">
             ⬅ Voltar para Iniciar Sessão
@@ -269,61 +191,64 @@
       </div>
     </div>
   </div>
+
   <!-- ================= PAINEL DO CLIENTE ================= -->
   <div id="clienteApp" class="hidden">
     <div class="container">
-
-      <!-- Aba 1: Pedir Moto Táxi -->
       <div id="cliTabPedir">
         <div class="grid-2" style="margin-bottom:12px;">
           <button class="btn btn-primary" style="margin-top:0;" onclick="focarSolicitacao()">🏍️ Solicitar moto-táxi</button>
           <button class="btn btn-dark" style="margin-top:0;" onclick="mudarAbaCliente('corridas')">📋 Ver corridas</button>
         </div>
 
-        <!-- Corrida Ativa do Cliente -->
-        <div id="cliCorridaAtivaBox" class="card hidden" style="border:2px solid var(--primaria);"></div>
+        <div id="cliCorridaAtivaBox" class="card hidden" style="border:2px solid var(--yango);"></div>
 
-      
-        <!-- Mapa e Seleção por Texto -->
         <div class="card" id="cliCardMapa">
-          <h3>📍 Para onde quer ir?</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">📍 Para onde quer ir?</h3>
+            <span id="cliMotosOnlineBadge" class="badge b-concluida">🏍️ Procurando motos...</span>
+          </div>
+
+          <label>Tipo de Serviço</label>
+          <select id="cliTipoServico" onchange="recalcularSePossivel()">
+            <option value="passageiro">🏍️ Viagem de Passageiro (300 - 1500+ Kz)</option>
+            <option value="carga">📦 Transporte de Cargas (700 - 1500+ Kz)</option>
+          </select>
 
           <label>Local de Partida</label>
           <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" id="cliOrigemTexto" value="Minha localização GPS" placeholder="Digite onde você está..." oninput="digitarLugar('origem')" />
-            <button class="btn btn-sm btn-blue" style="margin-top:0; height:42px;" onclick="usarMeuGPSCliente()" title="Meu GPS">🎯</button>
+            <input type="text" id="cliOrigemTexto" value="Minha localização GPS" placeholder="Digite onde está..." oninput="digitarLugar('origem')" />
+            <button class="btn btn-sm btn-blue" style="margin-top:0; height:42px;" onclick="usarMeuGPSCliente()" title="GPS">🎯</button>
             <button class="btn btn-sm btn-dark" style="margin-top:0; height:42px;" onclick="buscarLugar('origem')">🔍</button>
           </div>
-          <div id="sugestoesOrigem" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:160px; overflow-y:auto;"></div>
+          <div id="sugestoesOrigem" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:150px; overflow-y:auto;"></div>
 
           <label>Destino (Onde quer ir)</label>
           <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" id="cliDestinoTexto" placeholder="Ex: Kilamba, Mutamba, Viana..." oninput="digitarLugar('destino')" />
+            <input type="text" id="cliDestinoTexto" placeholder="Ex: Benfica, Kilamba, ou qualquer bairro..." oninput="digitarLugar('destino')" />
             <button class="btn btn-sm btn-primary" style="margin-top:0; height:42px;" onclick="buscarLugar('destino')">🔍</button>
           </div>
-          <div id="sugestoesDestino" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:160px; overflow-y:auto;"></div>
+          <div id="sugestoesDestino" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:150px; overflow-y:auto;"></div>
 
-          <p id="cliMapaDica" style="font-size:11px; color:var(--cinza); margin-top:6px;">
-            Digite o bairro ou local acima e escolha na lista (ou toque no mapa).
-          </p>
+          <button class="btn btn-sm btn-amber" style="width:100%; margin-top:8px;" onclick="tracarRotaDireta()">🗺️ Traçar Trajetória no Mapa e Ver Preço</button>
 
           <div id="mapCliente" class="map-box"></div>
 
-          <div class="grid-2" style="margin-top:10px;">
-            <div class="stat-box">
-              <div class="stat-val" id="cliDistTxt">-- km</div>
-              <div class="stat-lbl">Distância</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-val" style="color:var(--verde);" id="cliPrecoTxt">-- Kz</div>
-              <div class="stat-lbl">Preço Estimado</div>
-            </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="stat-box"><div class="stat-val" id="cliDistTxt">-- km</div><div class="stat-lbl">Distância</div></div>
+            <div class="stat-box"><div class="stat-val" style="color:var(--verde);" id="cliPrecoTxt">-- Kz</div><div class="stat-lbl">Preço Estimado</div></div>
           </div>
+
+          <label>👕 Com que roupa você está? (Ajuda o motoqueiro a te achar)</label>
+          <input type="text" id="cliDescricaoRoupa" placeholder="Ex: T-shirt branca e calção preto / Mochila azul" />
+
+          <label>📸 Ou envie uma fotografia sua / do local (Opcional)</label>
+          <input type="file" id="cliFotoRoupa" accept="image/*" />
 
           <label>Método de Pagamento</label>
           <select id="cliPagamento">
             <option value="dinheiro">💵 Pagamento em Dinheiro</option>
-            <option value="digital">📱 Pagamento Digital (Em breve / Transferência)</option>
+            <option value="digital">📱 Pagamento Digital / Transferência</option>
           </select>
 
           <button class="btn btn-primary" id="btnSolicitarCorrida" disabled onclick="solicitarCorrida()">
@@ -332,18 +257,8 @@
         </div>
       </div>
 
-      <!-- Aba 2: Histórico de Viagens -->
-      <div id="cliTabCorridas" class="hidden">
-        <div class="card">
-          <h3>📜 Histórico de Viagens</h3>
-          <div id="cliListaCorridas">Carregando...</div>
-        </div>
-      </div>
-
-      <!-- Aba 3: Perfil -->
+      <div id="cliTabCorridas" class="hidden"><div class="card"><h3>📜 Histórico de Viagens</h3><div id="cliListaCorridas">Carregando...</div></div></div>
       <div id="cliTabPerfil" class="hidden"></div>
-
-      <!-- Aba 4: Apoio ao Cliente -->
       <div id="cliTabApoio" class="hidden"></div>
     </div>
 
@@ -358,14 +273,11 @@
   <!-- ================= PAINEL DO MOTOTAXISTA ================= -->
   <div id="motoristaApp" class="hidden">
     <div class="container">
-
-      <!-- Aba 1: Pedidos & Corrida Ativa -->
       <div id="motTabPedidos">
         <div id="motAvisoAprovacao" class="card hidden" style="background:#fef3c7; border:1px solid #f59e0b;">
           <strong>⏳ Cadastro em análise</strong>
-          <p style="font-size:13px; margin-top:4px;">O administrador ainda precisa aprovar a sua conta de mototaxista para você receber pedidos.</p>
+          <p style="font-size:13px; margin-top:4px;">Aguarde a aprovação do administrador para receber solicitações.</p>
         </div>
-
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="motEstadoLabel">Estado: Indisponível 🔴</strong>
@@ -373,45 +285,19 @@
           </div>
           <button class="btn btn-sm btn-green" id="btnToggleDisp" onclick="alternarDisponibilidade()">Ficar Disponível</button>
         </div>
-
-        <!-- Mapa do Motorista -->
-        <div class="card">
-          <h3>🗺️ Mapa em Tempo Real (Você & Cliente)</h3>
-          <div id="mapMotorista" class="map-box" style="height:220px;"></div>
-        </div>
-
-        <!-- Corrida Ativa do Motorista -->
+        <div class="card"><h3>🗺️ Mapa (Você & Cliente)</h3><div id="mapMotorista" class="map-box" style="height:220px;"></div></div>
         <div id="motCorridaAtivaBox" class="card hidden" style="border:2px solid var(--verde);"></div>
-
-        <!-- Lista de Solicitações Pendentes -->
-        <div class="card">
-          <h3>🔔 Solicitações de Corrida</h3>
-          <div id="motListaPendentes">Nenhuma solicitação no momento.</div>
-        </div>
+        <div class="card"><h3>🔔 Solicitações</h3><div id="motListaPendentes">Nenhuma solicitação.</div></div>
       </div>
 
-      <!-- Aba 2: Corridas Realizadas & Ganhos -->
       <div id="motTabGanhos" class="hidden">
         <div class="grid-2" style="margin-bottom:12px;">
-          <div class="stat-box card" style="margin:0;">
-            <div class="stat-val" id="motTotalCorridas">0</div>
-            <div class="stat-lbl">Corridas Realizadas</div>
-          </div>
-          <div class="stat-box card" style="margin:0;">
-            <div class="stat-val" style="color:var(--verde);" id="motTotalGanhos">0 Kz</div>
-            <div class="stat-lbl">Total de Ganhos</div>
-          </div>
+          <div class="stat-box card" style="margin:0;"><div class="stat-val" id="motTotalCorridas">0</div><div class="stat-lbl">Corridas</div></div>
+          <div class="stat-box card" style="margin:0;"><div class="stat-val" style="color:var(--verde);" id="motTotalGanhos">0 Kz</div><div class="stat-lbl">Ganhos</div></div>
         </div>
-        <div class="card">
-          <h3>📋 Minhas Corridas</h3>
-          <div id="motHistoricoLista">Carregando...</div>
-        </div>
+        <div class="card"><h3>📋 Minhas Corridas</h3><div id="motHistoricoLista">Carregando...</div></div>
       </div>
-
-      <!-- Aba 3: Perfil -->
       <div id="motTabPerfil" class="hidden"></div>
-
-      <!-- Aba 4: Apoio -->
       <div id="motTabApoio" class="hidden"></div>
     </div>
 
@@ -426,87 +312,51 @@
   <!-- ================= PAINEL DO ADMINISTRADOR ================= -->
   <div id="adminApp" class="hidden">
     <div class="container">
-
-      <!-- Aba 1: Relatórios e Pagamentos -->
       <div id="admTabRelatorios">
-        <div class="card">
-          <h3>📊 Relatório Geral Moto Táxi N.A</h3>
-          <div class="grid-2" id="admStatsGrid"></div>
-        </div>
-        <div class="card">
-          <h3>💳 Consultar Pagamentos (Corridas Concluídas)</h3>
-          <div id="admPagamentosLista">Carregando...</div>
-        </div>
+        <div class="card"><h3>📊 Relatório CabeMotos N.A</h3><div class="grid-2" id="admStatsGrid"></div></div>
+        <div class="card"><h3>💳 Pagamentos</h3><div id="admPagamentosLista">Carregando...</div></div>
       </div>
-
-      <!-- Aba 2: Gerir e Aprovar Motoristas -->
-      <div id="admTabMotoristas" class="hidden">
-        <div class="card">
-          <h3>🏍️ Gerir Mototaxistas</h3>
-          <div id="admMotoristasLista">Carregando...</div>
-        </div>
-      </div>
-
-      <!-- Aba 3: Cadastrar e Gerir Clientes -->
+      <div id="admTabMotoristas" class="hidden"><div class="card"><h3>🏍️ Gerir Mototaxistas</h3><div id="admMotoristasLista">Carregando...</div></div></div>
       <div id="admTabClientes" class="hidden">
         <div class="card">
-          <h3>➕ Cadastrar Novo Cliente</h3>
-          <label>Nome Completo</label>
-          <input type="text" id="admCliNome" placeholder="Nome do cliente" />
-          <label>Telefone</label>
-          <input type="tel" id="admCliTel" placeholder="9xx xxx xxx" />
-          <label>E-mail</label>
-          <input type="email" id="admCliEmail" placeholder="email@cliente.com" />
-          <label>Palavra-passe inicial</label>
-          <input type="password" id="admCliSenha" placeholder="Mínimo 6 caracteres" />
+          <h3>➕ Cadastrar Cliente</h3>
+          <label>Nome Completo</label><input type="text" id="admCliNome" placeholder="Nome" />
+          <label>Telefone</label><input type="tel" id="admCliTel" placeholder="9xx xxx xxx" />
+          <label>Palavra-passe</label>
+          <div class="pwd-wrap">
+            <input type="password" id="admCliSenha" placeholder="Mín. 6 caracteres" />
+            <button type="button" class="pwd-eye" onclick="verSenha('admCliSenha', this)">👁️</button>
+          </div>
           <button class="btn btn-primary" onclick="adminCadastrarCliente()">Cadastrar Cliente</button>
         </div>
-        <div class="card">
-          <h3>👥 Todos os Clientes</h3>
-          <div id="admClientesLista">Carregando...</div>
-        </div>
+        <div class="card"><h3>👥 Clientes</h3><div id="admClientesLista">Carregando...</div></div>
       </div>
-
-      <!-- Aba 4: Corridas & Preços -->
       <div id="admTabCorridas" class="hidden">
         <div class="card">
-          <h3>💲 Gerir Preços e Apoio</h3>
+          <h3>💲 Preço por Km Extra & Apoio</h3>
           <div class="grid-2">
-            <div>
-              <label>Tarifa Base (Kz)</label>
-              <input type="number" id="admTarifaBase" />
-            </div>
-            <div>
-              <label>Preço por Km (Kz)</label>
-              <input type="number" id="admPrecoKm" />
-            </div>
+            <div><label>Tarifa Base Extra (Kz)</label><input type="number" id="admTarifaBase" /></div>
+            <div><label>Km Extra acima de 4/5km (Kz)</label><input type="number" id="admPrecoKm" /></div>
           </div>
-          <label>Telefone de Apoio ao Cliente</label>
-          <input type="text" id="admTelApoio" />
-          <button class="btn btn-green" onclick="adminSalvarPrecos()">Guardar Preços</button>
+          <label>Telefone Central / WhatsApp</label><input type="text" id="admTelApoio" />
+          <button class="btn btn-green" onclick="adminSalvarPrecos()">Guardar</button>
         </div>
-
         <div class="card">
           <h3>🗺️ Todas as Corridas</h3>
           <select id="admFiltroEstado" onchange="adminCarregarDados()" style="margin-bottom:10px;">
-            <option value="todas">Todas as corridas</option>
-            <option value="concluida">Apenas Concluídas</option>
-            <option value="cancelada">Apenas Canceladas</option>
-            <option value="pendente">Pendentes / Em andamento</option>
+            <option value="todas">Todas</option><option value="concluida">Concluídas</option>
+            <option value="cancelada">Canceladas</option><option value="pendente">Ativas / Pendentes</option>
           </select>
           <div id="admCorridasLista">Carregando...</div>
         </div>
       </div>
-
-      <!-- Aba 5: Perfil Admin -->
-<div id="admTabPerfil" class="hidden"></div>
+      <div id="admTabPerfil" class="hidden"></div>
     </div>
-
     <nav class="bottom-nav">
       <button class="nav-item active" onclick="mudarAbaAdmin('relatorios', this)"><span class="ico">📊</span>Relatórios</button>
       <button class="nav-item" onclick="mudarAbaAdmin('motoristas', this)"><span class="ico">🏍️</span>Motoristas</button>
       <button class="nav-item" onclick="mudarAbaAdmin('clientes', this)"><span class="ico">👥</span>Clientes</button>
-      <button class="nav-item" onclick="mudarAbaAdmin('corridas', this)"><span class="ico">💲</span>Preços/Corridas</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('corridas', this)"><span class="ico">💲</span>Corridas</button>
       <button class="nav-item" onclick="mudarAbaAdmin('perfil', this)"><span class="ico">👤</span>Perfil</button>
     </nav>
   </div>
@@ -515,17 +365,12 @@
   <div id="modalAvaliacao" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2500; display:flex; align-items:center; justify-content:center; padding:16px;">
     <div class="card" style="width:100%; max-width:400px;">
       <h3>⭐ Avaliar Serviço</h3>
-      <p style="font-size:13px; color:var(--cinza);">Como foi a sua viagem com o mototaxista?</p>
       <div class="stars" id="estrelasBox" style="margin:10px 0; text-align:center;">
-        <span onclick="selecionarEstrela(1)">☆</span>
-        <span onclick="selecionarEstrela(2)">☆</span>
-        <span onclick="selecionarEstrela(3)">☆</span>
-        <span onclick="selecionarEstrela(4)">☆</span>
-        <span onclick="selecionarEstrela(5)">☆</span>
+        <span onclick="selecionarEstrela(1)">☆</span><span onclick="selecionarEstrela(2)">☆</span><span onclick="selecionarEstrela(3)">☆</span><span onclick="selecionarEstrela(4)">☆</span><span onclick="selecionarEstrela(5)">☆</span>
       </div>
-      <textarea id="avaliacaoComentario" rows="3" placeholder="Escreva um comentário opcional..."></textarea>
+      <textarea id="avaliacaoComentario" rows="3" placeholder="Escreva um comentário..."></textarea>
       <div class="row-actions">
-        <button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar Avaliação</button>
+        <button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar</button>
         <button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button>
       </div>
     </div>
