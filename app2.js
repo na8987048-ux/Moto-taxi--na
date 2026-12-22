@@ -347,9 +347,28 @@ async function atualizarPinMotoristaNoMapaCliente() {
     if (mkCliMotorista) mkCliMotorista.setLatLng([mot.lat, mot.lng]); else mkCliMotorista = L.marker([mot.lat, mot.lng], { icon: ico }).addTo(mapCliente);
   }
 }
-async function cancelarCorridaCliente(id) { await sb.from('corridas').update({ estado: 'cancelada' }).eq('id', id); avisar('Cancelada.'); carregarEstadoCliente(); }
-function abrirModalAvaliacao(id) { corridaAvaliarId = id; selecionarEstrela(5); document.getElementById('avaliacaoComentario').value = ''; document.getElementById('modalAvaliacao').classList.remove('hidden'); }
-function fecharModalAvaliacao() { document.getElementById('modalAvaliacao').classList.add('hiddenfunction selecionarEstrela(n) { notaSelecionada = n; document.querySelectorAll('#estrelasBox span').forEach((s, i) => { s.innerText = i < n ? '★' : '☆'; s.style.color = i < n ? '#f59e0b' : '#9ca3af'; }); }
-function selecionarEstrela(n) { notaSelecionada = n; document.querySelectorAll('#estrelasBox span').forEach((s, i) => { s.innerText = i < n ? '★' : '☆'; s.style.color = i < n ? '#f59e0b' : '#9ca3af'; }); }
-  async function enviarAvaliacao() { await sb.from('corridas').update({ avaliacao: notaSelecionada, comentario_avaliacao: document.getElementById('avaliacaoComentario').value.trim() }).eq('id', corridaAvaliarId); fecharModalAvaliacao(); avisar('⭐ Obrigado!'); carregarEstadoCliente(); }
+async function cancelarCorridaCliente(id) {
+  await sb.from('corridas').update({ estado: 'cancelada' }).eq('id', id);
+  avisar('Cancelada.'); carregarEstadoCliente();
+}
+function abrirModalAvaliacao(id) {
+  corridaAvaliarId = id; selecionarEstrela(5);
+  document.getElementById('avaliacaoComentario').value = '';
+  document.getElementById('modalAvaliacao').classList.remove('hidden');
+}
+function fecharModalAvaliacao() {
+  document.getElementById('modalAvaliacao').classList.add('hidden');
+}
+function selecionarEstrela(n) {
+  notaSelecionada = n;
+  document.querySelectorAll('#estrelasBox span').forEach((s, i) => {
+    s.innerText = i < n ? '★' : '☆';
+    s.style.color = i < n ? '#f59e0b' : '#9ca3af';
+  });
+}
+async function enviarAvaliacao() {
+  const com = document.getElementById('avaliacaoComentario').value.trim();
+  await sb.from('corridas').update({ avaliacao: notaSelecionada, comentario_avaliacao: com }).eq('id', corridaAvaliarId);
+  fecharModalAvaliacao(); avisar('⭐ Obrigado!'); carregarEstadoCliente();
+}
 // FIM DO APP2.JS
