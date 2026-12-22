@@ -4,13 +4,12 @@ let LOCAIS_BD = [];
 function dentroDeLuandaBengo(lat, lng) { return lat >= -9.85 && lat <= -7.95 && lng >= 12.85 && lng <= 14.80; }
 function semAcento(txt) { return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
-// === TABELA DE PREÇOS EXATA (PASSAGEIRO E CARGAS) ===
 function categoriaDistancia(km) {
-  if (km <= 2) return 'Curta (0–2 km)';
-  if (km <= 5) return 'Média (2–5 km)';
-  if (km <= 10) return 'Longa (5–10 km)';
-  if (km <= 15) return 'Muito longa (10–15 km)';
-  if (km <= 20) return 'Extra longa (15–20 km)';
+  if (km <= 2) return 'Curta (0-2 km)';
+  if (km <= 5) return 'Média (2-5 km)';
+  if (km <= 10) return 'Longa (5-10 km)';
+  if (km <= 15) return 'Muito longa (10-15 km)';
+  if (km <= 20) return 'Extra longa (15-20 km)';
   return 'Acima de 20 km';
 }
 
@@ -35,10 +34,25 @@ function calcularPrecoTabela(km, tipo) {
 
 function recalcularSePossivel() {
   if (!cliDestino) return;
-  const tipo = document.getElementById('cliTipoServico').value;
+  const tipo = document.getElementById('cliTipoServico')?.value || 'passageiro';
   cliPrecoEst = calcularPrecoTabela(cliDistKm, tipo);
   document.getElementById('cliDistTxt').innerText = `${cliDistKm} km • ${categoriaDistancia(cliDistKm)}`;
   document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} Kz`;
+}
+
+function definirPinoOrigem(lat, lng) {
+  cliOrigem = [lat, lng];
+  const icoO = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
+  if (mkCliOrigem) mkCliOrigem.setLatLng(cliOrigem);
+  else {
+    mkCliOrigem = L.marker(cliOrigem, { icon: icoO, draggable: true }).addTo(mapCliente);
+    mkCliOrigem.on('dragend', () => {
+      const p = mkCliOrigem.getLatLng(); cliOrigem = [p.lat, p.lng];
+      const inp = document.getElementById('cliOrigemTexto');
+      if (!inp.value.trim() || inp.value.startsWith('Partida (')) inp.value = `Partida (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})`;
+      if (cliDestino) calcularRotaCliente();
+    });
+  }
 }
 
 function definirPinoDestino(lat, lng) {
@@ -71,17 +85,8 @@ async function iniciarCliente() {
   setTimeout(() => {
     mapCliente = L.map('mapCliente', {
       zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 8
-    }).setView(cliOrigem, 13);
-    // Mapa claro e fácil de entender
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(mapCliente);
-
-    const icones = { escola: '🏫', paragem: '🚏', mercado: '🛒', hospital: '🏥', referencia: '⭐', bairro: '📍' };
-    LOCAIS_BD.forEach(l => {
-      if (l.tipo === 'bairro') return;
-      const ico = L.divIcon({ className: 'custom-icon', html: `<span style="font-size:17px;">${icones[l.tipo] || '📍'}</span>`, iconSize: [22, 22], iconAnchor: [11, 11] });
-      L.marker([l.lat, l.lng], { icon: ico }).addTo(mapCliente)
-        .bindPopup(`<strong>${esc(l.nome)}</strong><br><small>${esc(l.zona)}</small><br><button class="btn btn-sm btn-primary" onclick="selecionarLugar('destino','${l.nome.replace(/'/g,"\\'")}',${l.lat},${l.lng})">🏁 Ir para aqui</button>`);
-    });
+    }).setView(cliOrigem, 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapCliente);
 
     definirPinoOrigem(cliOrigem[0], cliOrigem[1]);
     mapCliente.on('click', (e) => {
@@ -114,7 +119,8 @@ async function carregarMotosProximas() {
   motosProximasMarkers.forEach(m => mapCliente.removeLayer(m));
   motosProximasMarkers = [];
   const lista = mots || [];
-  document.getElementById('cliMotosOnlineBadge').innerText = `🏍️ ${lista.length} moto(s) online`;
+  const badge = document.getElementById('cliMotosOnlineBadge');
+  if (badge) badge.innerText = `🏍️ ${lista.length} moto(s) online`;
 
   const icoMot = L.divIcon({ className:'custom-icon', html:'🏍️', iconSize:[28,28], iconAnchor:[14,14] });
   lista.forEach(m => {
@@ -140,6 +146,7 @@ function usarMeuGPSCliente() {
 }
 
 function renderizarSugestoes(box, tipo, lista) {
+  if (!box) return;
   box.classList.remove('hidden'); box.innerHTML = '';
   lista.slice(0, 12).forEach(lug => {
     const div = document.createElement('div');
@@ -165,7 +172,7 @@ function digitarLugar(tipo) {
   const txt = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto').value.trim();
   const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
   if (!txt) { mostrarPopulares(tipo); return; }
-  if (txt.toLowerCase().includes('minha localização')) { box.classList.add('hidden'); return; }
+  if (txt.toLowerCase().includes('minha localização')) { box?.classList.add('hidden'); return; }
 
   const q = semAcento(txt);
   const icones = { escola: '🏫', paragem: '🚏', mercado: '🛒', hospital: '🏥', referencia: '⭐', bairro: '📍' };
@@ -194,6 +201,17 @@ async function buscarLugar(tipo, locaisPrevios = []) {
       const dados = await r.json();
       online = (dados || []).map(i => ({ nome: i.display_name.split(',').slice(0, 3).join(', '), label: '📍 ' + i.display_name.split(',').slice(0, 3).join(', '), lat: parseFloat(i.lat), lng: parseFloat(i.lon) }));
     } catch {}
+    if (online.length === 0) {
+      try {
+        const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(qRaw)}&bbox=12.85,-9.85,14.80,-7.95&limit=5`);
+        const d2 = await r2.json();
+        online = (d2.features || []).map(f => {
+          const p = f.properties || {};
+          const nm = [p.name, p.street, p.city || p.state].filter(Boolean).slice(0, 3).join(', ');
+          return { nome: nm, label: '📍 ' + nm, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+        });
+      } catch {}
+    }
   }
   const livre = { nome: qRaw, label: `📌 Usar "${qRaw}" (traçar no mapa)`, custom: true };
   renderizarSugestoes(box, tipo, [...locais, ...online.filter(r => dentroDeLuandaBengo(r.lat, r.lng)), livre]);
@@ -213,7 +231,7 @@ function selecionarPersonalizado(tipo, nomeDigitado) {
       lat = cliOrigem[0] + 0.015; lng = cliOrigem[1] + 0.015;
     }
     definirPinoDestino(lat, lng);
-    avisar('🏁 Trajetória traçada! Arraste o pino 🏁 ou toque no mapa se precisar ajustar.');
+    avisar('🏁 Trajetória traçada! Arraste o pino 🏁 ou toque no mapa para ajustar.');
   }
   if (cliDestino) calcularRotaCliente();
 }
@@ -240,8 +258,8 @@ function tracarRotaDireta() {
   const mOrig = LOCAIS_BD.find(l => semAcento(l.nome).includes(semAcento(oTxt)));
   if (mOrig && !oTxt.includes('GPS')) definirPinoOrigem(mOrig.lat, mOrig.lng);
   const mDest = LOCAIS_BD.find(l => semAcento(l.nome).includes(semAcento(dTxt)));
-  if (mDest) { selecionarLugar('destino', mDest.nome, mDest.lat, mDest.lng); }
-  else { selecionarPersonalizado('destino', dTxt); }
+  if (mDest) selecionarLugar('destino', mDest.nome, mDest.lat, mDest.lng);
+  else selecionarPersonalizado('destino', dTxt);
 }
 
 async function calcularRotaCliente() {
@@ -251,16 +269,16 @@ async function calcularRotaCliente() {
     if (linhaCliRota) mapCliente.removeLayer(linhaCliRota);
     if (d.routes && d.routes.length > 0) {
       cliDistKm = +(d.routes[0].distance / 1000).toFixed(2);
-      linhaCliRota = L.geoJSON(d.routes[0].geometry, { style: { color: '#ff3b1d', weight: 5 } }).addTo(mapCliente);
+      linhaCliRota = L.geoJSON(d.routes[0].geometry, { style: { color: '#2563eb', weight: 5 } }).addTo(mapCliente);
       mapCliente.fitBounds(linhaCliRota.getBounds(), { padding: [30, 30] });
     } else {
       cliDistKm = +(mapCliente.distance(cliOrigem, cliDestino) / 1000).toFixed(2);
-      linhaCliRota = L.polyline([cliOrigem, cliDestino], { color: '#ff3b1d', weight: 4, dashArray: '6,6' }).addTo(mapCliente);
+      linhaCliRota = L.polyline([cliOrigem, cliDestino], { color: '#2563eb', weight: 4, dashArray: '6,6' }).addTo(mapCliente);
     }
   } catch {
     cliDistKm = +(mapCliente.distance(cliOrigem, cliDestino) / 1000).toFixed(2);
     if (linhaCliRota) mapCliente.removeLayer(linhaCliRota);
-    linhaCliRota = L.polyline([cliOrigem, cliDestino], { color: '#ff3b1d', weight: 4, dashArray: '6,6' }).addTo(mapCliente);
+    linhaCliRota = L.polyline([cliOrigem, cliDestino], { color: '#2563eb', weight: 4, dashArray: '6,6' }).addTo(mapCliente);
   }
   recalcularSePossivel();
   document.getElementById('btnSolicitarCorrida').disabled = false;
@@ -268,23 +286,21 @@ async function calcularRotaCliente() {
 
 async function solicitarCorrida() {
   if (!cliDestino) { tracarRotaDireta(); if (!cliDestino) return; }
-  const roupaTxt = document.getElementById('cliDescricaoRoupa').value.trim();
-  const roupaFile = document.getElementById('cliFotoRoupa').files[0];
+  const roupaTxt = document.getElementById('cliDescricaoRoupa')?.value.trim() || '';
+  const roupaFile = document.getElementById('cliFotoRoupa')?.files?.[0];
   let fotoRoupaUrl = null;
   if (roupaFile) { avisar('Enviando foto...'); fotoRoupaUrl = await uploadFotoPerfil(usuarioAtual.id, roupaFile); }
 
   const { error } = await sb.from('corridas').insert({
     cliente_id: usuarioAtual.id,
-    tipo_servico: document.getElementById('cliTipoServico').value,
+    tipo_servico: document.getElementById('cliTipoServico')?.value || 'passageiro',
     origem_texto: document.getElementById('cliOrigemTexto').value.trim() || 'GPS',
     origem_lat: cliOrigem[0], origem_lng: cliOrigem[1],
     destino_texto: document.getElementById('cliDestinoTexto').value.trim() || 'Destino',
     destino_lat: cliDestino[0], destino_lng: cliDestino[1],
     distancia_km: cliDistKm, preco_estimado: cliPrecoEst,
     metodo_pagamento: document.getElementById('cliPagamento').value,
-    descricao_roupa: roupaTxt || null,
-    foto_roupa_url: fotoRoupaUrl,
-    estado: 'pendente'
+    descricao_roupa: roupaTxt || null, foto_roupa_url: fotoRoupaUrl, estado: 'pendente'
   });
   if (error) return avisar('Erro: ' + error.message);
   avisar('🚀 Pedido enviado! Aguardando mototaxista...');
@@ -332,6 +348,7 @@ async function atualizarPinMotoristaNoMapaCliente() {
     if (mkCliMotorista) mkCliMotorista.setLatLng([mot.lat, mot.lng]); else mkCliMotorista = L.marker([mot.lat, mot.lng], { icon: ico }).addTo(mapCliente);
   }
 }
+
 async function cancelarCorridaCliente(id) {
   await sb.from('corridas').update({ estado: 'cancelada' }).eq('id', id);
   avisar('Cancelada.'); carregarEstadoCliente();
@@ -341,10 +358,8 @@ function abrirModalAvaliacao(id) {
   document.getElementById('avaliacaoComentario').value = '';
   document.getElementById('modalAvaliacao').classList.remove('hidden');
 }
-function fecharModalAvaliacao() {
-  document.getElementById('modalAvaliacao').classList.add('hidden');
-}
-function selecionarEstrela(n) {
+function fecharModalAvaliacao() { document.getElementById('modalAvaliacao').classList.add('hidden'); }
+ function selecionarEstrela(n) {
   notaSelecionada = n;
   document.querySelectorAll('#estrelasBox span').forEach((s, i) => {
     s.innerText = i < n ? '★' : '☆';
