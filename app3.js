@@ -7,7 +7,7 @@ function iniciarMotorista() {
   atualizarUIMotoristaDisponivel();
   setTimeout(() => {
     mapMotorista = L.map('mapMotorista', { zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 8 }).setView([-8.8390, 13.2894], 13);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(mapMotorista);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapMotorista);
     iniciarGPSMotorista(); carregarEstadoMotorista();
   }, 150);
   setInterval(() => { if (perfilAtual && perfilAtual.tipo === 'motorista') carregarEstadoMotorista(); }, 8000);
