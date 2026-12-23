@@ -9,13 +9,15 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-  <!-- TELA INICIAL ESTILO YANGO -->
   <div id="welcomeScreen" class="welcome-screen">
     <div class="welcome-top">
       <svg width="42" height="42" viewBox="0 0 512 512">
@@ -29,13 +31,11 @@
       </svg>
       <span class="welcome-brand">CabeMotos N.A</span>
     </div>
-
     <div class="welcome-hero">
       <h1>CONFIÁVEIS E<br>ECONÓMICAS</h1>
       <div class="welcome-hero-row">
         <span>VIAGENS</span>
-        <!-- Moto estilizada igual à imagem -->
-        <svg width="115" height="65" viewBox="0 0 180 100">
+        <svg width="110" height="62" viewBox="0 0 180 100">
           <circle cx="42" cy="72" r="18" fill="#111827"/><circle cx="42" cy="72" r="8" fill="#e5e7eb"/>
           <circle cx="138" cy="72" r="18" fill="#111827"/><circle cx="138" cy="72" r="8" fill="#e5e7eb"/>
           <path d="M42 72 L72 42 L116 42 L138 72" fill="none" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
@@ -45,230 +45,144 @@
           <circle cx="132" cy="36" r="6" fill="#ff3b1d"/>
         </svg>
       </div>
-      <p class="welcome-sub">
-        Chegue rápido ao seu destino em Luanda e Bengo sem enfrentar trânsito — ou faça dinheiro todos os dias com a sua motorizada!
-      </p>
+      <p class="welcome-sub">Plataforma de transporte em Luanda e Bengo: moto 2 rodas, 3 rodas e cargas com segurança.</p>
       <div class="welcome-badges">
-        <span class="welcome-pill">⚡ Moto rápida</span>
-        <span class="welcome-pill">📦 Entregas e cargas</span>
-        <span class="welcome-pill">💰 Preços justos em Kz</span>
+        <span class="welcome-pill">🏍️ 2 e 3 Rodas</span>
+        <span class="welcome-pill">📦 Pequenas e Grandes Cargas</span>
+        <span class="welcome-pill">💰 Preços em Kz</span>
       </div>
     </div>
-
-    <div>
-      <button class="btn-yango" onclick="abrirAuth()">Iniciar sessão com o número de telefone</button>
-    </div>
+    <button class="btn-yango" onclick="abrirAuth()">Iniciar sessão com o número de telefone</button>
   </div>
 
-  <!-- CABEÇALHO DO APP (OCULTO NA TELA INICIAL) -->
   <header id="appHeader" class="hidden">
     <div class="brand">
-      <svg width="38" height="38" viewBox="0 0 512 512">
+      <svg width="36" height="36" viewBox="0 0 512 512">
         <rect width="512" height="512" rx="110" fill="#ff3b1d"/>
         <circle cx="208" cy="210" r="30" fill="none" stroke="#fff" stroke-width="16"/>
         <circle cx="308" cy="210" r="30" fill="none" stroke="#fff" stroke-width="16"/>
         <path d="M208 210 L244 150 L286 150 L300 120 L318 120 M298 126 L308 210" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
         <text x="256" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="130" fill="#fff">N.A</text>
       </svg>
-      <div>
-        <div class="brand-title">CabeMotos N.A</div>
-        <div class="brand-sub">Moto Táxi & Cargas</div>
-      </div>
+      <div><div class="brand-title">CabeMotos N.A</div><div class="brand-sub">Transporte & Cargas</div></div>
     </div>
-    <div id="headerUser" class="user-chip hidden" onclick="abrirPerfilRapido()">
-      <img id="headerAvatar" class="avatar-sm" src="" alt="Foto" />
-      <span id="headerNome">Utilizador</span>
+    <div class="header-right">
+      <button id="btnNotifBell" class="bell-btn hidden" onclick="abrirModalNotificacoes()">🔔<span id="notifCountBadge" class="bell-count hidden">0</span></button>
+      <div id="headerUser" class="user-chip hidden" onclick="abrirPerfilRapido()">
+        <img id="headerAvatar" class="avatar-sm" src="" alt="Foto" /><span id="headerNome">User</span>
+      </div>
     </div>
   </header>
 
   <div id="toast" class="hidden"></div>
 
-  <!-- ================= TELA DE AUTENTICAÇÃO ================= -->
+  <!-- AUTENTICAÇÃO -->
   <div id="authScreen" class="container hidden">
     <div class="card">
       <div id="secLogin">
-        <h3 style="justify-content:center; font-size:20px; margin-bottom:10px;">🔐 Iniciar Sessão</h3>
-        <p style="text-align:center; font-size:12px; color:var(--cinza); margin-bottom:12px;">Entre com o seu número de telefone para viajar ou trabalhar.</p>
+        <h3 style="justify-content:center;font-size:20px;">🔐 Iniciar Sessão</h3>
         <label>Número de Telefone / WhatsApp</label>
         <input type="tel" id="loginTel" placeholder="Ex: 923 000 000" />
         <label>Palavra-passe</label>
-        <div class="pwd-wrap">
-          <input type="password" id="loginSenha" placeholder="Digite a sua senha" />
-          <button type="button" class="pwd-eye" onclick="verSenha('loginSenha', this)">👁️</button>
-        </div>
+        <div class="pwd-wrap"><input type="password" id="loginSenha" placeholder="Sua senha" /><button type="button" class="pwd-eye" onclick="verSenha('loginSenha', this)">👁️</button></div>
         <button class="btn btn-primary" onclick="fazerLogin()">Entrar no Aplicativo</button>
-
-        <div style="text-align:center; margin-top:14px;">
-          <a href="#" onclick="mostrarTelaAuth('recuperar'); return false;" style="color:var(--azul); font-size:13px; font-weight:600; text-decoration:underline;">
-            Esqueceu a palavra-passe? Recuperar conta
-          </a>
-        </div>
-
-        <hr style="border:none; border-top:1px solid #e5e7eb; margin:16px 0;" />
-        <p style="text-align:center; font-size:13px; color:var(--cinza); margin-bottom:6px;">Novo na CabeMotos N.A?</p>
+        <div style="text-align:center;margin-top:12px;"><a href="#" onclick="mostrarTelaAuth('recuperar');return false;" style="color:var(--azul);font-size:13px;font-weight:600;">Esqueceu a palavra-passe? Recuperar conta</a></div>
+        <hr style="border:none;border-top:1px solid #e5e7eb;margin:14px 0;" />
         <button class="btn btn-dark" style="margin-top:0;" onclick="mostrarTelaAuth('registo')">Criar Conta Grátis</button>
       </div>
 
-      <!-- CRIAR CONTA EM 3 ETAPAS -->
       <div id="secRegisto" class="hidden">
-        <h3 style="justify-content:center; font-size:18px;">📝 Criar Conta</h3>
-        <p id="regPassoIndicador" style="text-align:center; font-size:12px; color:var(--yango); font-weight:700; margin-bottom:6px;">Etapa 1 de 3 • Quem é você?</p>
-        <div style="height:6px; background:#e5e7eb; border-radius:6px; overflow:hidden; margin-bottom:12px;">
-          <div id="regProgressBar" style="height:100%; width:33%; background:var(--yango); transition:width 0.3s;"></div>
-        </div>
+        <h3 style="justify-content:center;">📝 Criar Conta</h3>
+        <p id="regPassoIndicador" style="text-align:center;font-size:12px;color:var(--yango);font-weight:700;margin-bottom:6px;">Etapa 1 de 3</p>
+        <div style="height:6px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-bottom:12px;"><div id="regProgressBar" style="height:100%;width:33%;background:var(--yango);"></div></div>
 
         <div id="regStep1">
-          <div id="msgAtracaoReg" style="background:#fff5f3; border:1px solid #fecaca; padding:10px; border-radius:10px; font-size:12px; color:#991b1b; margin-bottom:8px;">
-            🚀 <strong>Viaje sem trânsito!</strong> Peça um moto-táxi perto de si em segundos.
-          </div>
+          <div id="msgAtracaoReg" style="background:#fff5f3;border:1px solid #fecaca;padding:10px;border-radius:10px;font-size:12px;color:#991b1b;margin-bottom:8px;">🚀 Viaje rápido ou envie cargas em Luanda e Bengo!</div>
           <label>Tipo de Utilizador</label>
           <select id="regTipo" onchange="toggleCamposMotorista()">
-            <option value="cliente">🙋 Cliente (Quero viajar / enviar carga)</option>
-            <option value="motorista">🏍️ Mototaxista (Quero ganhar dinheiro)</option>
+            <option value="cliente">🙋 Cliente (Passageiro / Cargas)</option>
+            <option value="motorista">🏍️ Motoqueiro (Trabalhar)</option>
           </select>
-          <label>Nome Completo</label>
-          <input type="text" id="regNome" placeholder="Ex: João Manuel" />
+          <label>Nome Completo</label><input type="text" id="regNome" placeholder="Ex: João Manuel" />
           <button class="btn btn-primary" onclick="irEtapaRegisto(2)">Próximo ➔</button>
         </div>
 
         <div id="regStep2" class="hidden">
-          <label id="lblRegTel">Número de Telefone</label>
-          <input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
-          <label id="lblRegFoto">Fotografia de Perfil</label>
-          <input type="file" id="regFoto" accept="image/*" />
-          <p id="regFotoObrigMsg" class="hidden" style="font-size:11px; color:var(--yango); font-weight:700; margin-top:3px;">📸 Obrigatório para segurança dos clientes!</p>
-
+          <label id="lblRegTel">Número de Telefone</label><input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
+          <label id="lblRegFoto">Fotografia de Perfil</label><input type="file" id="regFoto" accept="image/*" />
+          <p id="regFotoObrigMsg" class="hidden" style="font-size:11px;color:var(--yango);font-weight:700;">📸 Foto obrigatória para motoqueiros!</p>
           <div id="camposMotoristaReg" class="hidden">
-            <label>Zona ou Bairro onde atua</label>
-            <input type="text" id="regZonaAtuacao" placeholder="Ex: Kilamba, Talatona, Benfica, Viana..." />
-            <label>Dados da Motorizada (Marca/Cor)</label>
-            <input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
-            <label>Número de Identificação / Matrícula</label>
-            <input type="text" id="regMotoMatricula" placeholder="Ex: LD-45-89-AB" />
+            <label>Zona ou Bairro onde atua</label><input type="text" id="regZonaAtuacao" placeholder="Ex: Kilamba, Benfica, Viana..." />
+            <label>Dados da Motorizada (Marca/Cor)</label><input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
+            <label>Matrícula / Nº Identificação</label><input type="text" id="regMotoMatricula" placeholder="Ex: LD-45-89-AB" />
+            <label>Documento: Bilhete de Identidade (BI - Obrigatório)</label><input type="file" id="regDocBI" accept="image/*" />
           </div>
-          <div class="grid-2">
-            <button class="btn btn-outline" onclick="irEtapaRegisto(1)">⬅ Voltar</button>
-            <button class="btn btn-primary" onclick="irEtapaRegisto(3)">Próximo ➔</button>
-          </div>
+          <div class="grid-2"><button class="btn btn-outline" onclick="irEtapaRegisto(1)">⬅ Voltar</button><button class="btn btn-primary" onclick="irEtapaRegisto(3)">Próximo ➔</button></div>
         </div>
 
         <div id="regStep3" class="hidden">
-          <label>Crie uma Palavra-passe (mín. 6 caracteres)</label>
-          <div class="pwd-wrap">
-            <input type="password" id="regSenha" placeholder="******" oninput="verificarSenhasIguais()" />
-            <button type="button" class="pwd-eye" onclick="verSenha('regSenha', this)">👁️</button>
-          </div>
+          <label>Palavra-passe (mín. 6)</label>
+          <div class="pwd-wrap"><input type="password" id="regSenha" oninput="verificarSenhasIguais()" /><button type="button" class="pwd-eye" onclick="verSenha('regSenha', this)">👁️</button></div>
           <label>Confirmar Palavra-passe</label>
-          <div class="pwd-wrap">
-            <input type="password" id="regSenhaConf" placeholder="Repita a senha" oninput="verificarSenhasIguais()" />
-            <button type="button" class="pwd-eye" onclick="verSenha('regSenhaConf', this)">👁️</button>
-          </div>
-          <p id="regSenhaMatchMsg" style="font-size:12px; margin-top:6px; font-weight:700;"></p>
-          <div class="grid-2">
-            <button class="btn btn-outline" onclick="irEtapaRegisto(2)">⬅ Voltar</button>
-            <button class="btn btn-green" onclick="criarConta()">✅ Registar</button>
-          </div>
+          <div class="pwd-wrap"><input type="password" id="regSenhaConf" oninput="verificarSenhasIguais()" /><button type="button" class="pwd-eye" onclick="verSenha('regSenhaConf', this)">👁️</button></div>
+          <p id="regSenhaMatchMsg" style="font-size:12px;margin-top:6px;font-weight:700;"></p>
+          <div class="grid-2"><button class="btn btn-outline" onclick="irEtapaRegisto(2)">⬅ Voltar</button><button class="btn btn-green" onclick="criarConta()">✅ Registar</button></div>
         </div>
-
-        <div style="text-align:center; margin-top:14px;">
-          <a href="#" onclick="mostrarTelaAuth('login'); return false;" style="color:var(--cinza); font-size:13px; text-decoration:none;">
-            Já tem conta? <strong style="color:var(--escuro); text-decoration:underline;">Iniciar Sessão</strong>
-          </a>
-        </div>
+        <div style="text-align:center;margin-top:12px;"><a href="#" onclick="mostrarTelaAuth('login');return false;" style="color:var(--cinza);font-size:13px;">Já tem conta? <strong>Iniciar Sessão</strong></a></div>
       </div>
 
-      <!-- RECUPERAR CONTA -->
       <div id="secRecuperar" class="hidden">
-        <h3 style="justify-content:center; font-size:18px;">🔑 Recuperar Conta</h3>
-        <p style="font-size:13px; color:#4b5563; text-align:center; margin-bottom:10px;">
-          Informe o seu número de telefone para solicitar a recuperação à nossa central.
-        </p>
-        <label>Número de Telefone</label>
-        <input type="tel" id="recTelefone" placeholder="Ex: 923 000 000" />
+        <h3 style="justify-content:center;">🔑 Recuperar Conta</h3>
+        <label>Número de Telefone</label><input type="tel" id="recTelefone" placeholder="Ex: 923 000 000" />
         <button class="btn btn-green" onclick="recuperarSenha()">💬 Solicitar no WhatsApp</button>
-        <div style="text-align:center; margin-top:14px;">
-          <a href="#" onclick="mostrarTelaAuth('login'); return false;" style="color:var(--azul); font-size:13px; text-decoration:underline;">
-            ⬅ Voltar para Iniciar Sessão
-          </a>
-        </div>
+        <div style="text-align:center;margin-top:12px;"><a href="#" onclick="mostrarTelaAuth('login');return false;" style="color:var(--azul);font-size:13px;">⬅ Voltar</a></div>
       </div>
     </div>
   </div>
 
-  <!-- ================= PAINEL DO CLIENTE ================= -->
+  <!-- PAINEL DO CLIENTE -->
   <div id="clienteApp" class="hidden">
     <div class="container">
       <div id="cliTabPedir">
-        <div class="grid-2" style="margin-bottom:12px;">
-          <button class="btn btn-primary" style="margin-top:0;" onclick="focarSolicitacao()">🏍️ Solicitar moto-táxi</button>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button class="btn btn-primary" style="margin-top:0;" onclick="focarSolicitacao()">🏍️ Solicitar</button>
           <button class="btn btn-dark" style="margin-top:0;" onclick="mudarAbaCliente('corridas')">📋 Ver corridas</button>
         </div>
-
         <div id="cliCorridaAtivaBox" class="card hidden" style="border:2px solid var(--yango);"></div>
-
         <div class="card" id="cliCardMapa">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 style="margin:0;">📍 Para onde quer ir?</h3>
-            <span id="cliMotosOnlineBadge" class="badge b-concluida">🏍️ Procurando motos...</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">📍 Nova Viagem</h3>
+            <span id="cliMotosOnlineBadge" class="badge b-concluida">🏍️ ...</span>
           </div>
-
-          <label>Tipo de Serviço</label>
-          <select id="cliTipoServico" onchange="recalcularSePossivel()">
-            <option value="passageiro">🏍️ Viagem de Passageiro (300 - 1500+ Kz)</option>
-            <option value="carga">📦 Transporte de Cargas (700 - 1500+ Kz)</option>
-          </select>
-
+          <label>Categoria de Transporte</label>
+          <select id="cliCategoriaId" onchange="recalcularSePossivel()"></select>
           <label>Local de Partida</label>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" id="cliOrigemTexto" value="Minha localização GPS" placeholder="Digite onde está..." oninput="digitarLugar('origem')" />
-            <button class="btn btn-sm btn-blue" style="margin-top:0; height:42px;" onclick="usarMeuGPSCliente()" title="GPS">🎯</button>
-            <button class="btn btn-sm btn-dark" style="margin-top:0; height:42px;" onclick="buscarLugar('origem')">🔍</button>
-          </div>
-          <div id="sugestoesOrigem" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:150px; overflow-y:auto;"></div>
-
-          <label>Destino (Onde quer ir)</label>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" id="cliDestinoTexto" placeholder="Ex: Benfica, Kilamba, ou qualquer bairro..." oninput="digitarLugar('destino')" />
-            <button class="btn btn-sm btn-primary" style="margin-top:0; height:42px;" onclick="buscarLugar('destino')">🔍</button>
-          </div>
-          <div id="sugestoesDestino" class="hidden" style="background:#f9fafb; border:1px solid #d1d5db; border-radius:10px; margin-top:4px; max-height:150px; overflow-y:auto;"></div>
-
-          <button class="btn btn-sm btn-amber" style="width:100%; margin-top:8px;" onclick="tracarRotaDireta()">🗺️ Traçar Trajetória no Mapa e Ver Preço</button>
-<div class="row-actions">
-            <button class="btn btn-sm btn-blue" onclick="usarMeuGPSCliente()">🎯 Minha Localização</button>
+          <div style="display:flex;gap:6px;"><input type="text" id="cliOrigemTexto" value="Minha localização GPS" oninput="digitarLugar('origem')" /><button class="btn btn-sm btn-blue" style="margin:0;" onclick="usarMeuGPSCliente()">🎯</button><button class="btn btn-sm btn-dark" style="margin:0;" onclick="buscarLugar('origem')">🔍</button></div>
+          <div id="sugestoesOrigem" class="sug-box hidden"></div>
+          <label>Destino</label>
+          <div style="display:flex;gap:6px;"><input type="text" id="cliDestinoTexto" placeholder="Bairro, paragem, escola..." oninput="digitarLugar('destino')" /><button class="btn btn-sm btn-primary" style="margin:0;" onclick="buscarLugar('destino')">🔍</button></div>
+          <div id="sugestoesDestino" class="sug-box hidden"></div>
+          <button class="btn btn-sm btn-amber" style="width:100%;margin-top:8px;" onclick="tracarRotaDireta()">🗺️ Traçar Rota e Ver Preço</button>
+          <div class="row-actions">
             <button class="btn btn-sm btn-outline" onclick="cliModoMapa='origem';avisar('Toque no mapa para marcar a Partida')">1. Marcar Partida</button>
-            <button class="btn btn-sm btn-amber" onclick="cliModoMapa='destino';avisar('Toque no mapa para marcar o Destino')">2. Marcar Destino</button>
+            <button class="btn btn-sm btn-outline" onclick="cliModoMapa='destino';avisar('Toque no mapa para marcar o Destino')">2. Marcar Destino</button>
           </div>
           <div id="mapCliente" class="map-box"></div>
-
-          <div class="grid-2" style="margin-top:8px;">
-            <div class="stat-box"><div class="stat-val" id="cliDistTxt">-- km</div><div class="stat-lbl">Distância</div></div>
-            <div class="stat-box"><div class="stat-val" style="color:var(--verde);" id="cliPrecoTxt">-- Kz</div><div class="stat-lbl">Preço Estimado</div></div>
+          <div class="grid-3">
+            <div class="stat-box"><div class="stat-val" style="font-size:15px;" id="cliDistTxt">-- km</div><div class="stat-lbl">Distância</div></div>
+            <div class="stat-box"><div class="stat-val" style="font-size:15px;" id="cliEtaTxt">-- min</div><div class="stat-lbl">Tempo est.</div></div>
+            <div class="stat-box"><div class="stat-val" style="font-size:16px;color:var(--verde);" id="cliPrecoTxt">-- Kz</div><div class="stat-lbl">Preço</div></div>
           </div>
-
-          <label>👕 Com que roupa você está? (Ajuda o motoqueiro a te achar)</label>
-          <input type="text" id="cliDescricaoRoupa" placeholder="Ex: T-shirt branca e calção preto / Mochila azul" />
-
-          <label>📸 Ou envie uma fotografia sua / do local (Opcional)</label>
-          <input type="file" id="cliFotoRoupa" accept="image/*" />
-
-          <label>Método de Pagamento</label>
-          <select id="cliPagamento">
-            <option value="dinheiro">💵 Pagamento em Dinheiro</option>
-            <option value="digital">📱 Pagamento Digital / Transferência</option>
-          </select>
-
-          <button class="btn btn-primary" id="btnSolicitarCorrida" disabled onclick="solicitarCorrida()">
-            🚀 Confirmar e Solicitar Moto-Táxi
-          </button>
+          <label>👕 Como está vestido? (Identificação)</label><input type="text" id="cliDescricaoRoupa" placeholder="Ex: Camisa branca / mochila preta" />
+          <label>📸 Foto da roupa / carga (Opcional)</label><input type="file" id="cliFotoRoupa" accept="image/*" />
+          <label>Pagamento</label><select id="cliPagamento"><option value="dinheiro">💵 Dinheiro (Kz)</option></select>
+          <button class="btn btn-primary" id="btnSolicitarCorrida" disabled onclick="solicitarCorrida()">🚀 Confirmar Solicitação</button>
         </div>
       </div>
-
       <div id="cliTabCorridas" class="hidden"><div class="card"><h3>📜 Histórico de Viagens</h3><div id="cliListaCorridas">Carregando...</div></div></div>
       <div id="cliTabPerfil" class="hidden"></div>
       <div id="cliTabApoio" class="hidden"></div>
     </div>
-
     <nav class="bottom-nav">
       <button class="nav-item active" onclick="mudarAbaCliente('pedir', this)"><span class="ico">🗺️</span>Pedir</button>
       <button class="nav-item" onclick="mudarAbaCliente('corridas', this)"><span class="ico">📜</span>Corridas</button>
@@ -277,37 +191,34 @@
     </nav>
   </div>
 
-  <!-- ================= PAINEL DO MOTOTAXISTA ================= -->
+  <!-- PAINEL DO MOTOQUEIRO -->
   <div id="motoristaApp" class="hidden">
     <div class="container">
       <div id="motTabPedidos">
-        <div id="motAvisoAprovacao" class="card hidden" style="background:#fef3c7; border:1px solid #f59e0b;">
-          <strong>⏳ Cadastro em análise</strong>
-          <p style="font-size:13px; margin-top:4px;">Aguarde a aprovação do administrador para receber solicitações.</p>
+        <div id="motAvisoAprovacao" class="card hidden" style="background:#fef3c7;border:1px solid #f59e0b;">
+          <strong>⏳ Aguardando Aprovação Administrativa</strong>
+          <p id="motMsgDocs" style="font-size:12px;margin-top:4px;">Envie ou aguarde a validação do seu BI pelo administrador.</p>
         </div>
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong id="motEstadoLabel">Estado: Indisponível 🔴</strong>
-            <div style="font-size:12px; color:var(--cinza);" id="motInfoMoto"></div>
-          </div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong id="motEstadoLabel">Indisponível 🔴</strong><div style="font-size:12px;color:var(--cinza);" id="motInfoMoto"></div></div>
           <button class="btn btn-sm btn-green" id="btnToggleDisp" onclick="alternarDisponibilidade()">Ficar Disponível</button>
         </div>
-        <div class="card"><h3>🗺️ Mapa (Você & Cliente)</h3><div id="mapMotorista" class="map-box" style="height:220px;"></div></div>
+        <div class="card"><h3>🗺️ Mapa em Tempo Real</h3><div id="mapMotorista" class="map-box" style="height:220px;"></div></div>
         <div id="motCorridaAtivaBox" class="card hidden" style="border:2px solid var(--verde);"></div>
-        <div class="card"><h3>🔔 Solicitações</h3><div id="motListaPendentes">Nenhuma solicitação.</div></div>
+        <div class="card"><h3>🔔 Solicitações Pendentes</h3><div id="motListaPendentes">Nenhuma solicitação.</div></div>
       </div>
-
       <div id="motTabGanhos" class="hidden">
-        <div class="grid-2" style="margin-bottom:12px;">
+        <div class="grid-3" style="margin-bottom:12px;">
           <div class="stat-box card" style="margin:0;"><div class="stat-val" id="motTotalCorridas">0</div><div class="stat-lbl">Corridas</div></div>
-          <div class="stat-box card" style="margin:0;"><div class="stat-val" style="color:var(--verde);" id="motTotalGanhos">0 Kz</div><div class="stat-lbl">Ganhos</div></div>
+          <div class="stat-box card" style="margin:0;"><div class="stat-val" style="color:var(--verde);" id="motTotalGanhos">0 Kz</div><div class="stat-lbl">Ganhos Líq.</div></div>
+          <div class="stat-box card" style="margin:0;"><div class="stat-val" style="color:#d97706;" id="motNotaMedia">5.0 ⭐</div><div class="stat-lbl">Avaliação</div></div>
         </div>
-        <div class="card"><h3>📋 Minhas Corridas</h3><div id="motHistoricoLista">Carregando...</div></div>
+        <div class="card"><h3>⭐ Avaliações Recebidas</h3><div id="motAvaliacoesLista">Sem avaliações.</div></div>
+        <div class="card"><h3>📋 Histórico de Corridas</h3><div id="motHistoricoLista">Carregando...</div></div>
       </div>
       <div id="motTabPerfil" class="hidden"></div>
       <div id="motTabApoio" class="hidden"></div>
     </div>
-
     <nav class="bottom-nav">
       <button class="nav-item active" onclick="mudarAbaMotorista('pedidos', this)"><span class="ico">🏍️</span>Pedidos</button>
       <button class="nav-item" onclick="mudarAbaMotorista('ganhos', this)"><span class="ico">💰</span>Ganhos</button>
@@ -316,75 +227,48 @@
     </nav>
   </div>
 
-  <!-- ================= PAINEL DO ADMINISTRADOR ================= -->
+  <!-- PAINEL DO ADMINISTRADOR -->
   <div id="adminApp" class="hidden">
     <div class="container">
       <div id="admTabRelatorios">
-        <div class="card"><h3>📊 Relatório CabeMotos N.A</h3><div class="grid-2" id="admStatsGrid"></div></div>
-        <div class="card"><h3>💳 Pagamentos</h3><div id="admPagamentosLista">Carregando...</div></div>
+        <div class="card"><h3>📊 Estatísticas & Relatórios</h3><div class="grid-2" id="admStatsGrid"></div></div>
+        <div class="card"><h3>💳 Gestão de Pagamentos & Comissões</h3><div id="admPagamentosLista">Carregando...</div></div>
       </div>
-      <div id="admTabMotoristas" class="hidden"><div class="card"><h3>🏍️ Gerir Mototaxistas</h3><div id="admMotoristasLista">Carregando...</div></div></div>
+      <div id="admTabMotoristas" class="hidden"><div class="card"><h3>🏍️ Motoqueiros & Aprovação de BI</h3><div id="admMotoristasLista">Carregando...</div></div></div>
       <div id="admTabClientes" class="hidden">
         <div class="card">
           <h3>➕ Cadastrar Cliente</h3>
-          <label>Nome Completo</label><input type="text" id="admCliNome" placeholder="Nome" />
-          <label>Telefone</label><input type="tel" id="admCliTel" placeholder="9xx xxx xxx" />
-          <label>Palavra-passe</label>
-          <div class="pwd-wrap">
-            <input type="password" id="admCliSenha" placeholder="Mín. 6 caracteres" />
-            <button type="button" class="pwd-eye" onclick="verSenha('admCliSenha', this)">👁️</button>
-          </div>
-          <button class="btn btn-primary" onclick="adminCadastrarCliente()">Cadastrar Cliente</button>
+          <label>Nome</label><input type="text" id="admCliNome" />
+          <label>Telefone</label><input type="tel" id="admCliTel" />
+          <label>Senha</label><div class="pwd-wrap"><input type="password" id="admCliSenha" /><button type="button" class="pwd-eye" onclick="verSenha('admCliSenha', this)">👁️</button></div>
+          <button class="btn btn-primary" onclick="adminCadastrarCliente()">Cadastrar</button>
         </div>
-        <div class="card"><h3>👥 Clientes</h3><div id="admClientesLista">Carregando...</div></div>
+        <div class="card"><h3>👥 Gestão de Clientes</h3><div id="admClientesLista">Carregando...</div></div>
+        <div class="card"><h3>⚠️ Gestão de Reclamações</h3><div id="admReclamacoesLista">Sem reclamações.</div></div>
       </div>
       <div id="admTabCorridas" class="hidden">
-        <div class="card">
-          <h3>💲 Preço por Km Extra & Apoio</h3>
-          <div class="grid-2">
-            <div><label>Tarifa Base Extra (Kz)</label><input type="number" id="admTarifaBase" /></div>
-            <div><label>Km Extra acima de 4/5km (Kz)</label><input type="number" id="admPrecoKm" /></div>
-          </div>
-          <label>Telefone Central / WhatsApp</label><input type="text" id="admTelApoio" />
-          <button class="btn btn-green" onclick="adminSalvarPrecos()">Guardar</button>
-        </div>
-        <div class="card">
-          <h3>🗺️ Todas as Corridas</h3>
-          <select id="admFiltroEstado" onchange="adminCarregarDados()" style="margin-bottom:10px;">
-            <option value="todas">Todas</option><option value="concluida">Concluídas</option>
-            <option value="cancelada">Canceladas</option><option value="pendente">Ativas / Pendentes</option>
-          </select>
-          <div id="admCorridasLista">Carregando...</div>
-        </div>
+        <div class="card"><h3>🏷️ Categorias, Tarifas e Comissões</h3><div id="admCategoriasLista">Carregando...</div></div>
+        <div class="card"><h3>📞 Central de Apoio</h3><input type="text" id="admTelApoio" /><button class="btn btn-green" onclick="adminSalvarApoio()">Guardar Telefone</button></div>
+        <div class="card"><h3>🗺️ Todas as Corridas</h3><select id="admFiltroEstado" onchange="adminCarregarDados()" style="margin-bottom:8px;"><option value="todas">Todas</option><option value="concluida">Concluídas</option><option value="cancelada">Canceladas</option><option value="pendente">Ativas/Pendentes</option></select><div id="admCorridasLista"></div></div>
       </div>
       <div id="admTabPerfil" class="hidden"></div>
     </div>
     <nav class="bottom-nav">
-      <button class="nav-item active" onclick="mudarAbaAdmin('relatorios', this)"><span class="ico">📊</span>Relatórios</button>
-      <button class="nav-item" onclick="mudarAbaAdmin('motoristas', this)"><span class="ico">🏍️</span>Motoristas</button>
+      <button class="nav-item active" onclick="mudarAbaAdmin('relatorios', this)"><span class="ico">📊</span>Resumo</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('motoristas', this)"><span class="ico">🏍️</span>Docs/Motos</button>
       <button class="nav-item" onclick="mudarAbaAdmin('clientes', this)"><span class="ico">👥</span>Clientes</button>
-      <button class="nav-item" onclick="mudarAbaAdmin('corridas', this)"><span class="ico">💲</span>Corridas</button>
+      <button class="nav-item" onclick="mudarAbaAdmin('corridas', this)"><span class="ico">💲</span>Tarifas</button>
       <button class="nav-item" onclick="mudarAbaAdmin('perfil', this)"><span class="ico">👤</span>Perfil</button>
     </nav>
   </div>
 
-  <!-- MODAL DE AVALIAÇÃO -->
-  <div id="modalAvaliacao" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2500; display:flex; align-items:center; justify-content:center; padding:16px;">
-    <div class="card" style="width:100%; max-width:400px;">
-      <h3>⭐ Avaliar Serviço</h3>
-      <div class="stars" id="estrelasBox" style="margin:10px 0; text-align:center;">
-        <span onclick="selecionarEstrela(1)">☆</span><span onclick="selecionarEstrela(2)">☆</span><span onclick="selecionarEstrela(3)">☆</span><span onclick="selecionarEstrela(4)">☆</span><span onclick="selecionarEstrela(5)">☆</span>
-      </div>
-      <textarea id="avaliacaoComentario" rows="3" placeholder="Escreva um comentário..."></textarea>
-      <div class="row-actions">
-        <button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar</button>
-        <button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button>
-      </div>
-    </div>
-  </div>
+<!-- MODAIS -->
+  
+  <div id="modalAvaliacao" class="modal-bg hidden"><div class="card modal-card"><h3>⭐ Avaliar Motoqueiro</h3><div class="stars" id="estrelasBox"><span onclick="selecionarEstrela(1)">☆</span><span onclick="selecionarEstrela(2)">☆</span><span onclick="selecionarEstrela(3)">☆</span><span onclick="selecionarEstrela(4)">☆</span><span onclick="selecionarEstrela(5)">☆</span></div><textarea id="avaliacaoComentario" rows="3" placeholder="Comentário..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar</button><button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button></div></div></div>
+  <div id="modalNotificacoes" class="modal-bg hidden"><div class="card modal-card"><h3>🔔 Notificações</h3><div id="listaNotificacoes">Sem notificações.</div><button class="btn btn-dark" onclick="fecharModalNotificacoes()">Fechar</button></div></div>
+  <div id="modalReclamacao" class="modal-bg hidden"><div class="card modal-card"><h3>⚠️ Enviar Reclamação</h3><label>Assunto</label><input type="text" id="recAssunto" placeholder="Ex: Atraso, cobrança, conduta..." /><label>Descrição</label><textarea id="recDescricao" rows="3" placeholder="Explique o ocorrido..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarReclamacao()">Enviar</button><button class="btn btn-outline" onclick="document.getElementById('modalReclamacao').classList.add('hidden')">Cancelar</button></div></div></div>
+  <div id="modalDocumento" class="modal-bg hidden"><div class="card modal-card"><h3>🪪 Bilhete de Identidade</h3><img id="imgDocumentoPreview" src="" style="width:100%;border-radius:10px;margin:8px 0;" /><button class="btn btn-dark" onclick="document.getElementById('modalDocumento').classList.add('hidden')">Fechar</button></div></div>
 
-  <script src="app.js"></script>
-  <script src="app2.js"></script>
-  <script src="app3.js"></script>
+  <script src="app.js"></script><script src="app2.js"></script><script src="app3.js"></script>
 </body>
 </html>
