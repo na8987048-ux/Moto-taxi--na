@@ -94,7 +94,7 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #
 .nav-item span.ico { font-size: 19px; }
 .nav-item.active { color: var(--yango); }
 
-.map-box { height: 280px; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid #e5e7eb; margin: 10px 0; }
+.map-box { height: 280px; width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid #1f2937; margin: 10px 0; background: #141b24; }
 .custom-icon { font-size: 26px; text-align: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
 .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
 .b-pendente { background: #fef3c7; color: #92400e; }
@@ -112,3 +112,26 @@ input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #
 .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 14px; }
 .modal-card { width: 100%; max-width: 430px; max-height: 85vh; overflow-y: auto; }
 .stars { font-size: 26px; cursor: pointer; letter-spacing: 4px; text-align: center; margin: 10px 0; }
+
+/* Painel Escuro Estilo Heetch & Pinos Brilhantes */
+.heetch-panel { background: #13151d; color: #fff; border-radius: 18px; padding: 14px; margin-top: 10px; }
+.cat-card {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 12px; border-radius: 12px; margin-bottom: 8px;
+  background: rgba(255,255,255,0.05); border: 1.5px solid transparent; cursor: pointer;
+}
+.cat-card.selected { border-color: #ffffff; background: rgba(255,255,255,0.12); }
+.cat-left { display: flex; align-items: center; gap: 10px; }
+.cat-ico { font-size: 26px; }
+.cat-name { font-size: 14px; font-weight: 800; color: #fff; }
+.cat-desc { font-size: 11px; color: #9ca3af; }
+.cat-price { font-size: 15px; font-weight: 800; color: #fff; }
+.heetch-price-row { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; }
+.heetch-pm {
+  width: 52px; height: 34px; border-radius: 999px; border: none;
+  background: #ff2e63; color: #111827; font-size: 20px; font-weight: 900; cursor: pointer;
+}
+.heetch-total { font-size: 24px; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
+.heetch-sub { text-align: center; font-size: 11px; color: #9ca3af; margin-bottom: 10px; }
+.pin-ring-start { width: 22px; height: 22px; border-radius: 50%; background: #13151d; border: 5px solid #ffffff; box-shadow: 0 0 12px rgba(255,255,255,0.9); }
+.pin-ring-end { width: 22px; height: 22px; border-radius: 50%; background: #13151d; border: 5px solid #ff2e63; box-shadow: 0 0 12px rgba(255,46,99,0.95); }
