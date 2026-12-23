@@ -387,4 +387,50 @@ async function enviarAvaliacao() {
   if (error) return avisar('Erro: ' + error.message);
   fecharModalAvaliacao(); avisar('⭐ Obrigado pela avaliação!'); carregarEstadoCliente();
 }
+
+let cliPrecoRecomendado = 0;
+function renderizarCategoriasHeetch() {
+  const box = document.getElementById('cliCategoriasCards');
+  if (!box) return;
+  const atual = document.getElementById('cliCategoriaId').value || 'moto_2_rodas';
+  const lista = CATEGORIAS_BD.length > 0 ? CATEGORIAS_BD : [
+    { id:'moto_2_rodas', nome:'Moto 2 Rodas', icone:'🏍️', descricao:'1 passageiro', tarifa_0_2:400, tarifa_2_5:700, tarifa_5_10:1200, tarifa_10_15:1800, tarifa_15_20:2500, preco_km_extra:200 },
+    { id:'moto_3_rodas', nome:'Moto 3 Rodas', icone:'🛺', descricao:'Kupapata', tarifa_0_2:600, tarifa_2_5:1000, tarifa_5_10:1600, tarifa_10_15:2300, tarifa_15_20:3000, preco_km_extra:250 },
+    { id:'carga_pequena', nome:'Pequenas Cargas', icone:'📦', descricao:'Encomendas', tarifa_0_2:750, tarifa_2_5:1200, tarifa_5_10:1800, tarifa_10_15:2500, tarifa_15_20:3200, preco_km_extra:250 },
+    { id:'carga_grande', nome:'Cargas Maiores', icone:'🚚', descricao:'Mercadorias', tarifa_0_2:1200, tarifa_2_5:1800, tarifa_5_10:2600, tarifa_10_15:3500, tarifa_15_20:4500, preco_km_extra:350 }
+  ];
+  box.innerHTML = lista.map(c => {
+    const p = cliDestino ? calcularPrecoCategoria(cliDistKm, c.id) : Number(c.tarifa_0_2);
+    return `<div class="cat-card ${c.id === atual ? 'selected' : ''}" onclick="selecionarCategoriaHeetch('${esc(c.id)}')">
+      <div class="cat-left"><span class="cat-ico">${esc(c.icone)}</span><div><div class="cat-name">${esc(c.nome)}</div><div class="cat-desc">${esc(c.descricao || '')}</div></div></div>
+      <div class="cat-price">${p} KZ</div>
+    </div>`;
+  }).join('');
+}
+
+function selecionarCategoriaHeetch(id) {
+  document.getElementById('cliCategoriaId').value = id;
+  renderizarCategoriasHeetch();
+  recalcularSePossivel();
+}
+
+function recalcularSePossivel() {
+  renderizarCategoriasHeetch();
+  if (!cliDestino) return;
+  const catId = document.getElementById('cliCategoriaId').value || 'moto_2_rodas';
+  cliPrecoRecomendado = calcularPrecoCategoria(cliDistKm, catId);
+  cliPrecoEst = cliPrecoRecomendado;
+  document.getElementById('cliDistTxt').innerText = `${cliDistKm} km`;
+  document.getElementById('cliEtaTxt').innerText = `~${cliEtaMin} min`;
+  document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} KZ`;
+  const recEl = document.getElementById('cliRecVal');
+  if (recEl) recEl.innerText = `${cliPrecoRecomendado} KZ`;
+}
+
+function ajustarPrecoHeetch(delta) {
+  if (!cliDestino) return avisar('Escolha primeiro o destino no mapa.');
+  const minimo = Math.max(300, cliPrecoRecomendado - 200);
+  cliPrecoEst = Math.max(minimo, cliPrecoEst + delta);
+  document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} KZ`;
+}
 // FIM DO APP2.JS
