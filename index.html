@@ -139,7 +139,6 @@
       </div>
     </div>
   </div>
-
   <!-- PAINEL DO CLIENTE -->
   <div id="clienteApp" class="hidden">
     <div class="container">
@@ -154,29 +153,34 @@
             <h3 style="margin:0;">📍 Nova Viagem</h3>
             <span id="cliMotosOnlineBadge" class="badge b-concluida">🏍️ ...</span>
           </div>
-          <label>Categoria de Transporte</label>
-          <select id="cliCategoriaId" onchange="recalcularSePossivel()"></select>
+          <input type="hidden" id="cliCategoriaId" value="moto_2_rodas" />
           <label>Local de Partida</label>
           <div style="display:flex;gap:6px;"><input type="text" id="cliOrigemTexto" value="Minha localização GPS" oninput="digitarLugar('origem')" /><button class="btn btn-sm btn-blue" style="margin:0;" onclick="usarMeuGPSCliente()">🎯</button><button class="btn btn-sm btn-dark" style="margin:0;" onclick="buscarLugar('origem')">🔍</button></div>
           <div id="sugestoesOrigem" class="sug-box hidden"></div>
           <label>Destino</label>
           <div style="display:flex;gap:6px;"><input type="text" id="cliDestinoTexto" placeholder="Bairro, paragem, escola..." oninput="digitarLugar('destino')" /><button class="btn btn-sm btn-primary" style="margin:0;" onclick="buscarLugar('destino')">🔍</button></div>
           <div id="sugestoesDestino" class="sug-box hidden"></div>
-          <button class="btn btn-sm btn-amber" style="width:100%;margin-top:8px;" onclick="tracarRotaDireta()">🗺️ Traçar Rota e Ver Preço</button>
-          <div class="row-actions">
-            <button class="btn btn-sm btn-outline" onclick="cliModoMapa='origem';avisar('Toque no mapa para marcar a Partida')">1. Marcar Partida</button>
-            <button class="btn btn-sm btn-outline" onclick="cliModoMapa='destino';avisar('Toque no mapa para marcar o Destino')">2. Marcar Destino</button>
-          </div>
+          <button class="btn btn-sm btn-amber" style="width:100%;margin-top:8px;" onclick="tracarRotaDireta()">🗺️ Traçar Rota e Ver Preços</button>
           <div id="mapCliente" class="map-box"></div>
-          <div class="grid-3">
-            <div class="stat-box"><div class="stat-val" style="font-size:15px;" id="cliDistTxt">-- km</div><div class="stat-lbl">Distância</div></div>
-            <div class="stat-box"><div class="stat-val" style="font-size:15px;" id="cliEtaTxt">-- min</div><div class="stat-lbl">Tempo est.</div></div>
-            <div class="stat-box"><div class="stat-val" style="font-size:16px;color:var(--verde);" id="cliPrecoTxt">-- Kz</div><div class="stat-lbl">Preço</div></div>
+
+          <div class="heetch-panel">
+            <div id="cliCategoriasCards"></div>
+            <div class="heetch-price-row">
+              <button type="button" class="heetch-pm" onclick="ajustarPrecoHeetch(-100)">−</button>
+              <div class="heetch-total" id="cliPrecoTxt">-- Kz</div>
+              <button type="button" class="heetch-pm" onclick="ajustarPrecoHeetch(100)">+</button>
+            </div>
+            <div class="heetch-sub">
+              Distância: <strong id="cliDistTxt">-- km</strong> • Chegada: <strong id="cliEtaTxt">-- min</strong><br>
+              Preço Recomendado: <strong id="cliRecVal">-- Kz</strong>
+            </div>
+            <label style="color:#d1d5db;">👕 Como está vestido? (Identificação)</label>
+            <input type="text" id="cliDescricaoRoupa" placeholder="Ex: Camisa branca / mochila preta" style="background:#1f2937;color:#fff;border-color:#374151;" />
+            <label style="color:#d1d5db;">📸 Foto da roupa / carga (Opcional)</label>
+            <input type="file" id="cliFotoRoupa" accept="image/*" style="background:#1f2937;color:#fff;border-color:#374151;" />
+            <select id="cliPagamento" style="display:none;"><option value="dinheiro">Dinheiro</option></select>
+            <button class="btn" style="background:#ff2e63;color:#fff;margin-top:12px;" id="btnSolicitarCorrida" disabled onclick="solicitarCorrida()">🚀 Confirmar Solicitação</button>
           </div>
-          <label>👕 Como está vestido? (Identificação)</label><input type="text" id="cliDescricaoRoupa" placeholder="Ex: Camisa branca / mochila preta" />
-          <label>📸 Foto da roupa / carga (Opcional)</label><input type="file" id="cliFotoRoupa" accept="image/*" />
-          <label>Pagamento</label><select id="cliPagamento"><option value="dinheiro">💵 Dinheiro (Kz)</option></select>
-          <button class="btn btn-primary" id="btnSolicitarCorrida" disabled onclick="solicitarCorrida()">🚀 Confirmar Solicitação</button>
         </div>
       </div>
       <div id="cliTabCorridas" class="hidden"><div class="card"><h3>📜 Histórico de Viagens</h3><div id="cliListaCorridas">Carregando...</div></div></div>
@@ -262,8 +266,7 @@
     </nav>
   </div>
 
-<!-- MODAIS -->
-  
+  <!-- MODAIS -->
   <div id="modalAvaliacao" class="modal-bg hidden"><div class="card modal-card"><h3>⭐ Avaliar Motoqueiro</h3><div class="stars" id="estrelasBox"><span onclick="selecionarEstrela(1)">☆</span><span onclick="selecionarEstrela(2)">☆</span><span onclick="selecionarEstrela(3)">☆</span><span onclick="selecionarEstrela(4)">☆</span><span onclick="selecionarEstrela(5)">☆</span></div><textarea id="avaliacaoComentario" rows="3" placeholder="Comentário..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar</button><button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button></div></div></div>
   <div id="modalNotificacoes" class="modal-bg hidden"><div class="card modal-card"><h3>🔔 Notificações</h3><div id="listaNotificacoes">Sem notificações.</div><button class="btn btn-dark" onclick="fecharModalNotificacoes()">Fechar</button></div></div>
   <div id="modalReclamacao" class="modal-bg hidden"><div class="card modal-card"><h3>⚠️ Enviar Reclamação</h3><label>Assunto</label><input type="text" id="recAssunto" placeholder="Ex: Atraso, cobrança, conduta..." /><label>Descrição</label><textarea id="recDescricao" rows="3" placeholder="Explique o ocorrido..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarReclamacao()">Enviar</button><button class="btn btn-outline" onclick="document.getElementById('modalReclamacao').classList.add('hidden')">Cancelar</button></div></div></div>
