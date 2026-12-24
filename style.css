@@ -171,3 +171,4 @@ body.dark-mode .stat-box, body.dark-mode input, body.dark-mode select, body.dark
 body.dark-mode label, body.dark-mode .stat-lbl { color: #d1d5db; }
 body.dark-mode .welcome-hero h1 { color: #fff; }
 body.dark-mode .settings-gear { background: rgba(255,255,255,0.14); color: #fff; }
+body.dark-mode .stat-val, body.dark-mode .set-item { color: #ffffff; border-color: #1f2937; }
