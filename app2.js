@@ -325,6 +325,9 @@ async function calcularRotaCliente() {
 
 async function solicitarCorrida() {
   if (!cliDestino) { tracarRotaDireta(); if (!cliDestino) return; }
+  if (corridaAtivaClienteObj) return avisar('Você já tem uma solicitação aberta! Cancele ou aguarde a atual.');
+const btnSol = document.getElementById('btnSolicitarCorrida');
+if (btnSol) btnSol.disabled = true;
   const catId = document.getElementById('cliCategoriaId')?.value || 'moto_2_rodas';
   const roupaTxt = document.getElementById('cliDescricaoRoupa')?.value.trim() || '';
   const roupaFile = document.getElementById('cliFotoRoupa')?.files?.[0];
@@ -340,10 +343,7 @@ async function solicitarCorrida() {
     distancia_km: cliDistKm, eta_minutos: cliEtaMin, preco_estimado: cliPrecoEst,
     metodo_pagamento: 'dinheiro', descricao_roupa: roupaTxt || null, foto_roupa_url: fotoRoupaUrl, estado: 'pendente'
   });
-  if (error) return avisar('Erro: ' + error.message);
-  avisar('🚀 Solicitação enviada! Procurando motoqueiros aprovados...');
-  carregarEstadoCliente();
-}
+if (error) { if (btnSol) btnSol.disabled = false; return avisar('Erro: ' + error.message); }
 
 async function carregarEstadoCliente() {
   const { data } = await sb.from('corridas')
