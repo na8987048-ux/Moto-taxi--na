@@ -189,6 +189,7 @@ async function adminCarregarDados() {
   const abertas = (recls || []).filter(r => r.estado !== 'resolvida').length;
 
   document.getElementById('admStatsGrid').innerHTML = `
+  if (typeof carregarCarteiraAdmin === 'function' && document.getElementById('admCarteiraDash')) carregarCarteiraAdmin('admCarteiraDash');
     <div class="stat-box"><div class="stat-val">${clis.length}</div><div class="stat-lbl">Clientes</div></div>
     <div class="stat-box"><div class="stat-val">${mots.length}</div><div class="stat-lbl">Motoqueiros</div></div>
     <div class="stat-box"><div class="stat-val" style="color:var(--verde);">${conc.length}</div><div class="stat-lbl">Concluídas</div></div>
