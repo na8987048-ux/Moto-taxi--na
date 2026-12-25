@@ -69,10 +69,9 @@ function recalcularSePossivel() {
   const recEl = document.getElementById('cliRecVal');
   if (recEl) recEl.innerText = `${cliPrecoRecomendado} KZ`;
 }
-
 function ajustarPrecoHeetch(delta) {
   if (!cliDestino) return avisar('Escolha primeiro o destino no mapa.');
-  const minimo = Math.max(300, cliPrecoRecomendado - 200);
+  const minimo = Math.max(400, cliPrecoRecomendado - 100);
   cliPrecoEst = Math.max(minimo, cliPrecoEst + delta);
   document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} KZ`;
 }
