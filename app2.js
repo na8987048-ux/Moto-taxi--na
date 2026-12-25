@@ -333,7 +333,10 @@ if (btnSol) btnSol.disabled = true;
   const roupaFile = document.getElementById('cliFotoRoupa')?.files?.[0];
   let fotoRoupaUrl = null;
   if (roupaFile) { avisar('Enviando foto...'); fotoRoupaUrl = await uploadFotoPerfil(usuarioAtual.id, roupaFile); }
-
+const { data: motsOn } = await sb.from('perfis').select('id').eq('tipo', 'motorista').eq('aprovado', true).eq('disponivel', true).eq('bloqueado', false);
+if (motsOn && motsOn.length > 0) {
+  dispararPush(motsOn.map(m => m.id), '🔔 Nova Corrida CabeMotos!', `${cliPrecoEst} Kz • ${cliDistKm} km`);
+}
   const { error } = await sb.from('corridas').insert({
     cliente_id: usuarioAtual.id, categoria_id: catId, tipo_servico: catId,
     origem_texto: document.getElementById('cliOrigemTexto').value.trim() || 'GPS',
