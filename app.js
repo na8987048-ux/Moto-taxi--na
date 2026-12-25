@@ -168,6 +168,10 @@ async function iniciarSessaoUsuario(user) {
   iniciarRealtime();
 }
 function iniciarRealtime() {
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+window.OneSignalDeferred.push(async (OneSignal) => {
+  try { await OneSignal.login(user.id); await OneSignal.Slidedown.promptPush(); } catch {}
+});
   sb.removeAllChannels();
   canalRealtime = sb.channel('mudancas-globais')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas' }, payload => {
@@ -203,11 +207,15 @@ function iniciarRealtime() {
     .subscribe();
 }
 
+
+async function dispararPush(usuariosIds, titulo, mensagem) {
+  try { await sb.functions.invoke('enviar-push', { body: { usuarios_ids: usuariosIds, titulo, mensagem } }); } catch {}
+}
 async function enviarNotificacao(destUserId, corridaId, titulo, mensagem, tipo) {
   if (!destUserId) return;
   await sb.from('notificacoes').insert({ utilizador_id: destUserId, corrida_id: corridaId, titulo, mensagem, tipo });
+  dispararPush([destUserId], titulo, mensagem);
 }
-
 async function carregarNotificacoes() {
   const { data } = await sb.from('notificacoes').select('*').eq('utilizador_id', usuarioAtual.id).order('criado_em', { ascending: false }).limit(20);
   const lista = data || [];
