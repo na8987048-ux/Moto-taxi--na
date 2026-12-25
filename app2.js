@@ -191,7 +191,7 @@ function renderizarSugestoes(box, tipo, lista) {
   box.classList.remove('hidden'); box.innerHTML = '';
   lista.slice(0, 12).forEach(lug => {
     const div = document.createElement('div');
-    div.style.cssText = 'padding:10px; font-size:13px; border-bottom:1px solid #e5e7eb; cursor:pointer;' + (lug.custom ? 'background:#fef3c7; font-weight:700;' : '');
+    div.style.cssText = 'padding:10px; font-size:13px; border-bottom:1px solid #e5e7eb; cursor:pointer;' + (lug.custom ? 'background:#fef3c7; color:#111827; font-weight:700;' : 'color:#111827;');
     div.innerText = lug.label || lug.nome;
     div.onclick = () => lug.custom ? selecionarPersonalizado(tipo, lug.nome) : selecionarLugar(tipo, lug.nome, lug.lat, lug.lng);
     box.appendChild(div);
@@ -221,7 +221,6 @@ function digitarLugar(tipo) {
   renderizarSugestoes(box, tipo, [...locaisMatch, livre]);
   if (txt.length >= 3) timerBuscaLugar = setTimeout(() => buscarLugar(tipo, locaisMatch), 650);
 }
-
 async function buscarLugar(tipo, locaisPrevios = []) {
   cliModoMapa = tipo;
   const qRaw = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto').value.trim();
@@ -325,18 +324,16 @@ async function calcularRotaCliente() {
 
 async function solicitarCorrida() {
   if (!cliDestino) { tracarRotaDireta(); if (!cliDestino) return; }
-  if (corridaAtivaClienteObj) return avisar('Você já tem uma solicitação aberta! Cancele ou aguarde a atual.');
-const btnSol = document.getElementById('btnSolicitarCorrida');
-if (btnSol) btnSol.disabled = true;
+  if (corridaAtivaClienteObj) return avisar('Você já tem uma corrida aberta! Cancele ou aguarde a atual.');
+  const btnSol = document.getElementById('btnSolicitarCorrida');
+  if (btnSol) btnSol.disabled = true;
+
   const catId = document.getElementById('cliCategoriaId')?.value || 'moto_2_rodas';
   const roupaTxt = document.getElementById('cliDescricaoRoupa')?.value.trim() || '';
   const roupaFile = document.getElementById('cliFotoRoupa')?.files?.[0];
   let fotoRoupaUrl = null;
   if (roupaFile) { avisar('Enviando foto...'); fotoRoupaUrl = await uploadFotoPerfil(usuarioAtual.id, roupaFile); }
-const { data: motsOn } = await sb.from('perfis').select('id').eq('tipo', 'motorista').eq('aprovado', true).eq('disponivel', true).eq('bloqueado', false);
-if (motsOn && motsOn.length > 0) {
-  dispararPush(motsOn.map(m => m.id), '🔔 Nova Corrida CabeMotos!', `${cliPrecoEst} Kz • ${cliDistKm} km`);
-}
+
   const { error } = await sb.from('corridas').insert({
     cliente_id: usuarioAtual.id, categoria_id: catId, tipo_servico: catId,
     origem_texto: document.getElementById('cliOrigemTexto').value.trim() || 'GPS',
@@ -346,7 +343,17 @@ if (motsOn && motsOn.length > 0) {
     distancia_km: cliDistKm, eta_minutos: cliEtaMin, preco_estimado: cliPrecoEst,
     metodo_pagamento: 'dinheiro', descricao_roupa: roupaTxt || null, foto_roupa_url: fotoRoupaUrl, estado: 'pendente'
   });
-if (error) { if (btnSol) btnSol.disabled = false; return avisar('Erro: ' + error.message); }
+  if (error) {
+    if (btnSol) btnSol.disabled = false;
+    return avisar('Erro: ' + error.message);
+  }
+  avisar('🚀 Solicitação enviada! Procurando motoqueiros aprovados...');
+  const { data: motsOn } = await sb.from('perfis').select('id').eq('tipo', 'motorista').eq('aprovado', true).eq('disponivel', true).eq('bloqueado', false);
+  if (motsOn && motsOn.length > 0 && typeof dispararPush === 'function') {
+    dispararPush(motsOn.map(m => m.id), '🔔 Nova Corrida CabeMotos!', `${cliPrecoEst} Kz • ${cliDistKm} km`);
+  }
+  carregarEstadoCliente();
+}
 
 async function carregarEstadoCliente() {
   const { data } = await sb.from('corridas')
@@ -367,7 +374,7 @@ async function carregarEstadoCliente() {
     const podeCancelar = ['pendente', 'aceite', 'a_caminho'].includes(ativa.estado);
     box.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>${cat ? esc(cat.icone + ' ' + cat.nome) : '🏍️ Corrida'}</strong>${badgeEstado(ativa.estado)}</div>
       <p style="font-size:13px;margin-top:8px;">📍 ${esc(ativa.origem_texto)} → 🏁 ${esc(ativa.destino_texto)}<br>💰 <strong>${ativa.preco_estimado} Kz</strong> (${ativa.distancia_km} km • ~${ativa.eta_minutos || 5} min)</p>
-      ${m ? `<div style="background:#f9fafb;padding:10px;border-radius:10px;margin-top:8px;">
+      ${m ? `<div style="background:#f9fafb;color:#111827;padding:10px;border-radius:10px;margin-top:8px;">
         <div style="display:flex;gap:10px;align-items:center;">
           <img src="${esc(m.foto_url || avatarPadrao(m.nome_completo))}" class="avatar-sm" style="width:48px;height:48px;" />
           <div style="font-size:13px;"><strong>${esc(m.nome_completo)}</strong> (⭐ ${m.nota_media || 5.0})<br>📍 ${esc(m.zona_atuacao || 'Luanda')} • 🏍️ ${esc(m.moto_modelo)} • <strong>${esc(m.moto_matricula)}</strong></div>
