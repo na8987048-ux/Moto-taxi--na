@@ -69,13 +69,13 @@ function recalcularSePossivel() {
   const recEl = document.getElementById('cliRecVal');
   if (recEl) recEl.innerText = `${cliPrecoRecomendado} KZ`;
 }
+
 function ajustarPrecoHeetch(delta) {
   if (!cliDestino) return avisar('Escolha primeiro o destino no mapa.');
-  const minimo = Math.max(400, cliPrecoRecomendado - 100);
+  const minimo = Math.max(400, cliPrecoRecomendado);
   cliPrecoEst = Math.max(minimo, cliPrecoEst + delta);
   document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} KZ`;
 }
-
 function definirPinoOrigem(lat, lng) {
   cliOrigem = [lat, lng];
   const icoO = L.divIcon({ className:'custom-icon', html:'<div class="pin-ring-start"></div>', iconSize:[22,22], iconAnchor:[11,11] });
