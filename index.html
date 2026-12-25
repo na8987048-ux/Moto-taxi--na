@@ -335,7 +335,19 @@
     <div id="settingsBody"></div>
   </div>
   <div id="modalInfoLegal" class="modal-bg hidden"><div class="card modal-card"><h3 id="legalTitulo"></h3><p id="legalTexto" style="font-size:13px;line-height:1.5;margin:10px 0;"></p><button class="btn btn-dark" onclick="document.getElementById('modalInfoLegal').classList.add('hidden')">Fechar</button></div></div>
+
   <script src="definicoes.js"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "a79d6bc5-3f86-45d8-9726-13fe0a0bda7f",
+        serviceWorkerParam: { scope: "/Moto-taxi--na/" },
+        serviceWorkerPath: "Moto-taxi--na/OneSignalSDKWorker.js"
+      });
+    });
+        </script>
   <script src="app.js"></script><script src="app2.js"></script><script src="app3.js"></script>
 </body>
 </html>
