@@ -145,6 +145,7 @@ async function aceitarPedido(id) {
   const { data, error } = await sb.rpc('aceitar_corrida', { p_corrida_id: id });
   if (error || !data || data.length === 0) return avisar('Corrida já aceite por outro motoqueiro ou cancelada.');
   avisar('✅ Corrida aceite! Vá até ao cliente.'); carregarEstadoMotorista();
+  dispararPush([data[0].cliente_id], '🏍️ Corrida aceite!', 'Um motoqueiro aceitou e vai a caminho.');
 }
 function recusarPedido(id) { motCorridasRecusadas.add(id); carregarEstadoMotorista(); }
 async function atualizarEstadoCorridaMot(id, est, cliId) {
@@ -159,6 +160,7 @@ async function concluirCorridaMot(id) {
   if (error || !data || data.length === 0) return avisar('Erro ao concluir: ' + (error?.message || ''));
   avisar(`🏁 Viagem concluída! Seu ganho líquido: ${data[0].ganho_motorista} Kz`);
   carregarEstadoMotorista();
+  dispararPush([data[0].cliente_id], '🏁 Viagem concluída!', 'Chegou ao destino. Avalie o motoqueiro!');
 }
 // === ADMINISTRADOR ===
 function iniciarAdmin() {
