@@ -1,7 +1,7 @@
-const LIMITES_LB = [[-9.85, 12.85], [-7.95, 14.80]];
+const LIMITES_LB = [[-9.85, 12.85], [-7.70, 15.40]];
 let LOCAIS_BD = [], cliPrecoRecomendado = 0;
 
-function dentroDeLuandaBengo(lat, lng) { return lat >= -9.85 && lat <= -7.95 && lng >= 12.85 && lng <= 14.80; }
+function dentroDeLuandaBengo(lat, lng) { return lat >= -9.85 && lat <= -7.70 && lng >= 12.85 && lng <= 15.40; }
 function semAcento(txt) { return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
 function adicionarMapaBase(mapa) {
@@ -189,7 +189,7 @@ function usarMeuGPSCliente() {
 function renderizarSugestoes(box, tipo, lista) {
   if (!box) return;
   box.classList.remove('hidden'); box.innerHTML = '';
-  lista.slice(0, 12).forEach(lug => {
+  lista.slice(0, 80).forEach(lug => {
     const div = document.createElement('div');
     div.style.cssText = 'padding:10px; font-size:13px; border-bottom:1px solid #e5e7eb; cursor:pointer;' + (lug.custom ? 'background:#fef3c7; color:#111827; font-weight:700;' : 'color:#111827;');
     div.innerText = lug.label || lug.nome;
@@ -198,11 +198,21 @@ function renderizarSugestoes(box, tipo, lista) {
   });
 }
 
+function filtrarLocaisOrdenados(qRaw) {
+  const q = semAcento(qRaw);
+  const icones = { escola: '🏫', paragem: '🚏', mercado: '🛒', hospital: '🏥', referencia: '⭐', bairro: '📍' };
+  const peso = { bairro: 1, paragem: 2, mercado: 3, escola: 4, hospital: 5, referencia: 6 };
+  return LOCAIS_BD
+    .filter(l => semAcento(l.nome + ' ' + l.zona + ' ' + l.tipo).includes(q))
+    .sort((a, b) => (peso[a.tipo] || 9) - (peso[b.tipo] || 9))
+    .map(l => ({ nome: l.nome, label: `${icones[l.tipo] || '📍'} ${l.nome} (${l.zona})`, lat: l.lat, lng: l.lng }));
+}
+
 function mostrarPopulares(tipo) {
   const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
   if (!box || LOCAIS_BD.length === 0) return;
   const icones = { escola: '🏫', paragem: '🚏', mercado: '🛒', hospital: '🏥', referencia: '⭐', bairro: '📍' };
-  const principais = LOCAIS_BD.filter(l => ['paragem', 'escola', 'mercado', 'bairro'].includes(l.tipo)).slice(0, 12)
+  const principais = LOCAIS_BD.filter(l => ['bairro', 'paragem', 'escola', 'mercado'].includes(l.tipo)).slice(0, 20)
     .map(l => ({ nome: l.nome, label: `${icones[l.tipo]} ${l.nome} (${l.zona})`, lat: l.lat, lng: l.lng }));
   renderizarSugestoes(box, tipo, principais);
 }
@@ -214,32 +224,28 @@ function digitarLugar(tipo) {
   const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
   if (!txt) { mostrarPopulares(tipo); return; }
   if (txt.toLowerCase().includes('minha localização')) { box?.classList.add('hidden'); return; }
-  const q = semAcento(txt), icones = { escola: '🏫', paragem: '🚏', mercado: '🛒', hospital: '🏥', referencia: '⭐', bairro: '📍' };
-  const locaisMatch = LOCAIS_BD.filter(l => semAcento(l.nome + ' ' + l.zona + ' ' + l.tipo).includes(q))
-    .map(l => ({ nome: l.nome, label: `${icones[l.tipo] || '📍'} ${l.nome} (${l.zona})`, lat: l.lat, lng: l.lng }));
+  const locaisMatch = filtrarLocaisOrdenados(txt);
   const livre = { nome: txt, label: `📌 Usar "${txt}" (traçar no mapa)`, custom: true };
   renderizarSugestoes(box, tipo, [...locaisMatch, livre]);
-  if (txt.length >= 3) timerBuscaLugar = setTimeout(() => buscarLugar(tipo, locaisMatch), 650);
+  if (txt.length >= 3 && locaisMatch.length < 4) timerBuscaLugar = setTimeout(() => buscarLugar(tipo, locaisMatch), 650);
 }
 async function buscarLugar(tipo, locaisPrevios = []) {
   cliModoMapa = tipo;
   const qRaw = document.getElementById(tipo === 'origem' ? 'cliOrigemTexto' : 'cliDestinoTexto').value.trim();
   const box = document.getElementById(tipo === 'origem' ? 'sugestoesOrigem' : 'sugestoesDestino');
   if (qRaw.length < 2) { mostrarPopulares(tipo); return; }
-  const q = semAcento(qRaw), icones = { escola: '🏫', paragem: '🚏', mercado: '🛒', hospital: '🏥', referencia: '⭐', bairro: '📍' };
-  const locais = locaisPrevios.length ? locaisPrevios : LOCAIS_BD.filter(l => semAcento(l.nome + ' ' + l.zona + ' ' + l.tipo).includes(q))
-    .map(l => ({ nome: l.nome, label: `${icones[l.tipo] || '📍'} ${l.nome} (${l.zona})`, lat: l.lat, lng: l.lng }));
+  const locais = locaisPrevios.length ? locaisPrevios : filtrarLocaisOrdenados(qRaw);
 
   let online = [];
   if (locais.length < 4) {
     try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ao&viewbox=12.85,-7.95,14.80,-9.85&bounded=1&limit=5&q=${encodeURIComponent(qRaw)}`);
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=ao&viewbox=12.85,-7.70,15.40,-9.85&bounded=1&limit=5&q=${encodeURIComponent(qRaw)}`);
       const dados = await r.json();
       online = (dados || []).map(i => ({ nome: i.display_name.split(',').slice(0, 3).join(', '), label: '📍 ' + i.display_name.split(',').slice(0, 3).join(', '), lat: parseFloat(i.lat), lng: parseFloat(i.lon) }));
     } catch {}
     if (online.length === 0) {
       try {
-        const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(qRaw)}&bbox=12.85,-9.85,14.80,-7.95&limit=5`);
+        const r2 = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(qRaw)}&bbox=12.85,-9.85,15.40,-7.70&limit=5`);
         const d2 = await r2.json();
         online = (d2.features || []).map(f => {
           const p = f.properties || {}, nm = [p.name, p.street, p.city || p.state].filter(Boolean).slice(0, 3).join(', ');
