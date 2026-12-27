@@ -1,6 +1,3 @@
-
-
-
 const SUPABASE_URL = 'https://aonabgrffcqbmjctaygp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_QVAQeE3VE6mBLVaNN5vyHQ_0ETZ0wi_';
 
@@ -8,30 +5,45 @@ const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let usuarioAtual = null, perfilAtual = null, CATEGORIAS_BD = [];
-let configApp = { tarifa_base: 400, preco_km: 200, telefone_apoio: '+244951026204' };
+let configApp = { tarifa_base: 350, preco_km: 200, telefone_apoio: '+244951026204', dados_pagamento_empresa: 'MCX / BPC: +244 951 026 204', limite_divida_mot: 5000, acrescimo_noturno: 200 };
 let mapCliente = null, mkCliOrigem = null, mkCliDestino = null, mkCliMotorista = null, linhaCliRota = null;
 let cliOrigem = [-8.8390, 13.2894], cliDestino = null, cliModoMapa = 'destino', cliDistKm = 0, cliEtaMin = 0, cliPrecoEst = 0;
 let mapMotorista = null, mkMotEu = null, mkMotCli = null, gpsWatchId = null;
 let motCorridasRecusadas = new Set(), motosProximasMarkers = [];
 let corridaAvaliarId = null, notaSelecionada = 5, canalRealtime = null, corridaAtivaClienteObj = null;
+let audioCtx = null;
 
 function esc(str) { return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function limparTel(tel) { let d = String(tel || '').replace(/\D/g, ''); if (d.startsWith('244') && d.length > 9) d = d.slice(3); return d; }
 function telToEmail(tel) { return `tel${limparTel(tel)}@mototaxina.com`; }
 function whatsappLink(tel, txt = '') { let d = String(tel || '').replace(/\D/g, ''); if (d.length === 9) d = '244' + d; return `https://wa.me/${d}${txt ? '?text=' + encodeURIComponent(txt) : ''}`; }
+function desbloquearAudio() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {} }
+function tocarSomAlerta() {
+  try {
+    if (localStorage.getItem('cabemotos_notif') === '0') return;
+    desbloquearAudio(); if (!audioCtx) return;
+    [0, 0.22, 0.44].forEach((a, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(i % 2 === 0 ? 880 : 1175, audioCtx.currentTime + a);
+      g.gain.setValueAtTime(0.5, audioCtx.currentTime + a); g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + a + 0.18);
+      o.connect(g); g.connect(audioCtx.destination); o.start(audioCtx.currentTime + a); o.stop(audioCtx.currentTime + a + 0.2);
+    });
+  } catch {}
+}
 function avisar(msg, notificar = false) {
   const t = document.getElementById('toast');
-  t.innerText = msg; t.classList.remove('hidden');
-  setTimeout(() => t.classList.add('hidden'), 4000);
-  if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+  t.innerText = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 4000);
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (notificar) tocarSomAlerta();
   if (notificar && 'Notification' in window && Notification.permission === 'granted') new Notification('CabeMotos N.A', { body: msg });
 }
 function avatarPadrao(nome) { return `https://ui-avatars.com/api/?name=${encodeURIComponent(nome || 'NA')}&background=ff3b1d&color=fff&bold=true`; }
 function badgeEstado(est) {
   const m = {
     pendente: ['b-pendente', '⏳ Pendente'], aceite: ['b-aceite', '✅ Aceite'],
-    a_caminho: ['b-aceite', '🏍️ A caminho'], em_andamento: ['b-andamento', '🚀 Em viagem'],
-    concluida: ['b-concluida', '🏁 Concluída'], cancelada: ['b-cancelada', '❌ Cancelada']
+    a_caminho: ['b-aceite', '🏍️ A caminho'], chegou: ['b-concluida', '📍 Motoqueiro chegou!'],
+    em_andamento: ['b-andamento', '🚀 Em viagem'], concluida: ['b-concluida', '🏁 Concluída'],
+    cancelada: ['b-cancelada', '❌ Cancelada']
   };
   const i = m[est] || ['b-pendente', est];
   return `<span class="badge ${i[0]}">${i[1]}</span>`;
@@ -47,24 +59,17 @@ function verificarSenhasIguais() {
 
 window.addEventListener('DOMContentLoaded', async () => {
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(()=>{});
-  const { data: cfg, error: eCfg } = await sb.from('configuracoes').select('*').eq('id', 1).maybeSingle();
-  if (eCfg) avisar('Erro config: ' + eCfg.message);
-  if (cfg) configApp = cfg;
+  const { data: cfg } = await sb.from('configuracoes').select('*').eq('id', 1).maybeSingle();
+  if (cfg) Object.assign(configApp, cfg);
   await carregarCategoriasBD();
-  const { data: { session }, error: eSess } = await sb.auth.getSession();
-  if (eSess) return avisar('Erro sessão: ' + eSess.message);
+  const { data: { session } } = await sb.auth.getSession();
   if (session) await iniciarSessaoUsuario(session.user);
 });
 
 async function carregarCategoriasBD() {
   const { data } = await sb.from('categorias_transporte').select('*').eq('ativa', true).order('tarifa_0_2');
   CATEGORIAS_BD = data || [];
-  const sel = document.getElementById('cliCategoriaId');
-  if (sel && CATEGORIAS_BD.length > 0) {
-    sel.innerHTML = CATEGORIAS_BD.map(c => `<option value="${esc(c.id)}">${esc(c.icone)} ${esc(c.nome)} (${c.tarifa_0_2}–${c.tarifa_15_20}+ Kz)</option>`).join('');
-  }
 }
-
 function abrirAuth() { document.getElementById('welcomeScreen').classList.add('hidden'); document.getElementById('appHeader').classList.remove('hidden'); document.getElementById('authScreen').classList.remove('hidden'); }
 function mostrarTelaAuth(tela) {
   document.getElementById('secLogin').classList.toggle('hidden', tela !== 'login');
@@ -78,7 +83,7 @@ function irEtapaRegisto(etapa, semVal = false) {
   if (!semVal && etapa === 3) {
     if (limparTel(document.getElementById('regTelefone').value).length < 9) return avisar('Telefone inválido (9 dígitos).');
     if (tipo === 'motorista') {
-      if (!document.getElementById('regFoto').files[0]) return avisar('📸 Foto de perfil obrigatória para motoqueiros!');
+      if (!document.getElementById('regFoto').files[0]) return avisar('📸 Foto obrigatória para motoqueiros!');
       if (!document.getElementById('regZonaAtuacao').value.trim()) return avisar('Informe a zona onde atua.');
       if (!document.getElementById('regMotoModelo').value.trim() || !document.getElementById('regMotoMatricula').value.trim()) return avisar('Informe dados e matrícula da motorizada.');
       if (!document.getElementById('regDocBI').files[0]) return avisar('🪪 Envie a foto do Bilhete de Identidade (BI)!');
@@ -114,12 +119,10 @@ async function criarConta() {
   const fotoFile = document.getElementById('regFoto').files[0], biFile = document.getElementById('regDocBI').files[0];
   if (tipo === 'motorista' && (!fotoFile || !biFile)) return avisar('Foto e Bilhete de Identidade são obrigatórios!');
   if (senha.length < 6 || senha !== conf) return avisar('Verifique a palavra-passe (mín. 6 e iguais).');
-
   const email = telToEmail(telefone); avisar('Criando conta...');
   const { data, error } = await sb.auth.signUp({ email, password: senha });
   if (error) return avisar(error.message.includes('already') ? 'Este número já tem conta!' : 'Erro: ' + error.message);
   if (!data.session) return avisar('Desative "Confirm email" no Supabase.');
-
   const fotoUrl = await uploadFotoPerfil(data.user.id, fotoFile);
   const biPath = tipo === 'motorista' ? await uploadDocumentoBI(data.user.id, biFile) : null;
   const { error: errP } = await sb.from('perfis').upsert({
@@ -132,6 +135,7 @@ async function criarConta() {
   if (errP) return avisar('Erro perfil: ' + errP.message);
   avisar('✅ Conta criada!'); await iniciarSessaoUsuario(data.user);
 }
+
 async function fazerLogin() {
   const tel = limparTel(document.getElementById('loginTel').value), password = document.getElementById('loginSenha').value;
   if (tel.length < 9 || !password) return avisar('Informe telefone e senha.');
@@ -146,12 +150,13 @@ function recuperarSenha() {
 }
 async function sairConta() {
   if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
+  window.OneSignalDeferred?.push(async (OneSignal) => { try { await OneSignal.logout(); } catch {} });
   sb.removeAllChannels(); await sb.auth.signOut(); location.reload();
 }
 async function iniciarSessaoUsuario(user) {
   usuarioAtual = user;
   const { data: perfil, error } = await sb.from('perfis').select('*').eq('id', user.id).maybeSingle();
-  if (error) return avisar('Erro ao ler perfil: ' + error.message);
+  if (error) return avisar('Erro perfil: ' + error.message);
   if (!perfil) { await sb.auth.signOut(); return avisar('Perfil não encontrado. Crie ou entre novamente.'); }
   if (perfil.bloqueado) { await sb.auth.signOut(); return avisar('⛔ Conta suspensa pelo administrador.'); }
 
@@ -169,12 +174,14 @@ async function iniciarSessaoUsuario(user) {
   else if (perfil.tipo === 'admin') iniciarAdmin();
   carregarNotificacoes();
   iniciarRealtime();
-}
-function iniciarRealtime() {
+
   window.OneSignalDeferred = window.OneSignalDeferred || [];
-window.OneSignalDeferred.push(async (OneSignal) => {
-  try { await OneSignal.login(user.id); await OneSignal.Slidedown.promptPush(); } catch {}
-});
+  window.OneSignalDeferred.push(async (OneSignal) => {
+    try { await OneSignal.login(user.id); await OneSignal.Slidedown.promptPush(); } catch {}
+  });
+}
+
+function iniciarRealtime() {
   sb.removeAllChannels();
   canalRealtime = sb.channel('mudancas-globais')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas' }, payload => {
@@ -183,9 +190,11 @@ window.OneSignalDeferred.push(async (OneSignal) => {
         if (payload.eventType === 'UPDATE') {
           if (c.estado === 'aceite') avisar('🏍️ Motoqueiro aceitou a sua corrida!', true);
           if (c.estado === 'a_caminho') avisar('🛣️ Motoqueiro está a caminho!', true);
+          if (c.estado === 'chegou') avisar('📍 O motoqueiro chegou ao local de partida!', true);
           if (c.estado === 'em_andamento') avisar('🚀 Viagem iniciada!', true);
           if (c.estado === 'concluida') avisar('🏁 Viagem concluída! Avalie o serviço.', true);
           if (c.estado === 'cancelada') avisar('❌ Corrida cancelada.', true);
+          if (c.estado === 'pendente' && c.proposta_valor) avisar(`💬 Motoqueiro propôs ${c.proposta_valor} Kz!`, true);
         }
         carregarEstadoCliente();
       }
@@ -198,18 +207,14 @@ window.OneSignalDeferred.push(async (OneSignal) => {
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'perfis' }, payload => {
       if (perfilAtual.tipo === 'cliente') { atualizarPinMotoristaNoMapaCliente(); carregarMotosProximas(); }
-      if (payload.new && payload.new.id === usuarioAtual.id) { perfilAtual = payload.new; }
+      if (payload.new && payload.new.id === usuarioAtual.id) perfilAtual = payload.new;
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notificacoes' }, payload => {
-      if (payload.new && payload.new.utilizador_id === usuarioAtual.id) {
-        avisar(`🔔 ${payload.new.titulo}: ${payload.new.mensagem}`, true);
-        carregarNotificacoes();
-      }
+      if (payload.new && payload.new.utilizador_id === usuarioAtual.id) { avisar(`🔔 ${payload.new.titulo}: ${payload.new.mensagem}`, true); carregarNotificacoes(); }
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'categorias_transporte' }, () => carregarCategoriasBD())
     .subscribe();
 }
-
 
 async function dispararPush(usuariosIds, titulo, mensagem) {
   try { await sb.functions.invoke('enviar-push', { body: { usuarios_ids: usuariosIds, titulo, mensagem } }); } catch {}
@@ -221,21 +226,13 @@ async function enviarNotificacao(destUserId, corridaId, titulo, mensagem, tipo) 
 }
 async function carregarNotificacoes() {
   const { data } = await sb.from('notificacoes').select('*').eq('utilizador_id', usuarioAtual.id).order('criado_em', { ascending: false }).limit(20);
-  const lista = data || [];
-  const naoLidas = lista.filter(n => !n.lida).length;
-  const badge = document.getElementById('notifCountBadge');
-  badge.innerText = naoLidas;
-  badge.classList.toggle('hidden', naoLidas === 0);
-  document.getElementById('listaNotificacoes').innerHTML = lista.length === 0
-    ? '<p style="font-size:13px;color:var(--cinza);">Sem notificações.</p>'
-    : lista.map(n => `<div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:13px;${!n.lida ? 'font-weight:700;' : ''}">
-        <div>${esc(n.titulo)}</div><div style="font-size:12px;color:#4b5563;">${esc(n.mensagem)}</div>
-      </div>`).join('');
+  const lista = data || [], naoLidas = lista.filter(n => !n.lida).length, badge = document.getElementById('notifCountBadge');
+  badge.innerText = naoLidas; badge.classList.toggle('hidden', naoLidas === 0);
+  document.getElementById('listaNotificacoes').innerHTML = lista.length === 0 ? '<p style="font-size:13px;color:var(--cinza);">Sem notificações.</p>'
+    : lista.map(n => `<div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:13px;${!n.lida ? 'font-weight:700;' : ''}"><div>${esc(n.titulo)}</div><div style="font-size:12px;color:#4b5563;">${esc(n.mensagem)}</div></div>`).join('');
 }
-
 async function abrirModalNotificacoes() {
-  document.getElementById('modalNotificacoes').classList.remove('hidden');
-  await carregarNotificacoes();
+  document.getElementById('modalNotificacoes').classList.remove('hidden'); await carregarNotificacoes();
   await sb.from('notificacoes').update({ lida: true }).eq('utilizador_id', usuarioAtual.id).eq('lida', false);
   document.getElementById('notifCountBadge').classList.add('hidden');
 }
@@ -260,13 +257,11 @@ function renderizarPerfil(cid) {
         <label>Zona onde atua</label><input type="text" id="editZona_${cid}" value="${esc(p.zona_atuacao)}" />
         <label>Dados da Motorizada</label><input type="text" id="editMotoMod_${cid}" value="${esc(p.moto_modelo)}" />
         <label>Matrícula / ID</label><input type="text" id="editMotoMat_${cid}" value="${esc(p.moto_matricula)}" />
-        <label>Atualizar Bilhete de Identidade (BI)</label><input type="file" id="editBI_${cid}" accept="image/*" />
-      ` : ''}
+        <label>Atualizar Bilhete de Identidade (BI)</label><input type="file" id="editBI_${cid}" accept="image/*" />` : ''}
       <button class="btn btn-primary" onclick="salvarPerfil('${cid}')">Guardar</button>
       <button class="btn btn-red" onclick="sairConta()">🚪 Sair da Conta</button>
     </div>`;
 }
-
 async function salvarPerfil(cid) {
   const upd = { nome_completo: document.getElementById(`editNome_${cid}`).value.trim(), telefone: limparTel(document.getElementById(`editTel_${cid}`).value) };
   if (perfilAtual.tipo === 'motorista') {
@@ -285,17 +280,12 @@ async function salvarPerfil(cid) {
   if (upd.foto_url) document.getElementById('headerAvatar').src = upd.foto_url;
   renderizarPerfil(cid); avisar('✅ Perfil atualizado!');
 }
-
 function renderizarApoio(cid) {
   const tel = configApp.telefone_apoio || '+244951026204';
-  document.getElementById(cid).innerHTML = `
-    <div class="card">
-      <h3>🎧 Apoio & Reclamações — CabeMotos N.A</h3>
-      <p style="font-size:13px;color:#374151;">Precisa de ajuda ou quer registar uma reclamação?</p>
-      <a href="tel:${esc(tel)}" class="btn btn-dark" style="text-decoration:none;">📞 Ligar: ${esc(tel)}</a>
-      <a href="${whatsappLink(tel)}" target="_blank" class="btn btn-green" style="text-decoration:none;">💬 Falar no WhatsApp</a>
-      <button class="btn btn-amber" onclick="abrirModalReclamacao()">⚠️ Enviar Reclamação Formal</button>
-    </div>`;
+  document.getElementById(cid).innerHTML = `<div class="card"><h3>🎧 Apoio & Reclamações</h3>
+    <a href="tel:${esc(tel)}" class="btn btn-dark" style="text-decoration:none;">📞 Ligar: ${esc(tel)}</a>
+    <a href="${whatsappLink(tel)}" target="_blank" class="btn btn-green" style="text-decoration:none;">💬 WhatsApp Central</a>
+    <button class="btn btn-amber" onclick="abrirModalReclamacao()">⚠️ Enviar Reclamação</button></div>`;
 }
 function abrirModalReclamacao() { document.getElementById('recAssunto').value = ''; document.getElementById('recDescricao').value = ''; document.getElementById('modalReclamacao').classList.remove('hidden'); }
 async function enviarReclamacao() {
@@ -303,8 +293,7 @@ async function enviarReclamacao() {
   if (!assunto || !descricao) return avisar('Preencha assunto e descrição.');
   const { error } = await sb.from('reclamacoes').insert({ autor_id: usuarioAtual.id, assunto, descricao });
   if (error) return avisar('Erro: ' + error.message);
-  document.getElementById('modalReclamacao').classList.add('hidden');
-  avisar('✅ Reclamação enviada à administração!');
+  document.getElementById('modalReclamacao').classList.add('hidden'); avisar('✅ Reclamação enviada!');
 }
 function abrirPerfilRapido() {
   if (perfilAtual.tipo === 'cliente') mudarAbaCliente('perfil');
