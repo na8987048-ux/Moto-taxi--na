@@ -361,8 +361,10 @@ async function solicitarCorrida() {
 }
 
 async function carregarEstadoCliente() {
+
   const { data } = await sb.from('corridas')
-    .select('*, motorista:motorista_id(nome_completo, telefone, foto_url, zona_atuacao, moto_modelo, moto_matricula, nota_media, lat, lng)')
+    .select('*, motorista:motorista_id(nome_completo, telefone, foto_url, zona_atuacao, moto_modelo, moto_matricula, nota_media, lat, lng), proposta_mot:proposta_motorista_id(nome_completo, nota_media)')
+    .eq('cliente_id', usuarioAtual.id).order('criado_em', { ascending: false });
     .eq('cliente_id', usuarioAtual.id).order('criado_em', { ascending: false });
   const lista = data || [], ativa = lista.find(c => ['pendente', 'aceite', 'a_caminho', 'em_andamento'].includes(c.estado));
   corridaAtivaClienteObj = ativa || null;
