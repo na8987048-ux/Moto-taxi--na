@@ -172,3 +172,5 @@ body.dark-mode label, body.dark-mode .stat-lbl { color: #d1d5db; }
 body.dark-mode .welcome-hero h1 { color: #fff; }
 body.dark-mode .settings-gear { background: rgba(255,255,255,0.14); color: #fff; }
 body.dark-mode .stat-val, body.dark-mode .set-item { color: #ffffff; border-color: #1f2937; }
+body.dark-mode .btn-outline { color: #f3f4f6; border-color: #4b5563; }
+.mot-map-label { background: #111827 !important; color: #ffffff !important; border: 1.5px solid #ff3b1d !important; font-weight: 800; font-size: 11px; border-radius: 8px; padding: 2px 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
