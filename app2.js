@@ -151,7 +151,12 @@ async function iniciarCliente() {
     carregarEstadoCliente();
     carregarMotosProximas();
   }, 150);
-  setInterval(() => { if (perfilAtual && perfilAtual.tipo === 'cliente') carregarMotosProximas(); }, 12000);
+setInterval(() => {
+    if (perfilAtual && perfilAtual.tipo === 'cliente') {
+      carregarMotosProximas();
+      if (corridaAtivaClienteObj) carregarEstadoCliente();
+    }
+  }, 8000);
 }
 
 async function carregarMotosProximas() {
