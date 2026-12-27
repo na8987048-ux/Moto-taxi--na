@@ -16,20 +16,23 @@ function adicionarMapaBase(mapa) {
 
 function calcularPrecoCategoria(km, catId) {
   const cat = CATEGORIAS_BD.find(c => c.id === catId);
+  let preco = 400;
   if (!cat) {
-    if (km <= 2) return 400;
-    if (km <= 5) return 700;
-    if (km <= 10) return 1200;
-    if (km <= 15) return 1800;
-    if (km <= 20) return 2500;
-    return 2500 + Math.round((km - 20) * 200);
+    if (km <= 2) preco = 400;
+    else if (km <= 5) preco = 700;
+    else if (km <= 10) preco = 1200;
+    else if (km <= 15) preco = 1800;
+    else if (km <= 20) preco = 2500;
+    else preco = 2500 + Math.round((km - 20) * 200);
+  } else {
+    if (km <= 2) preco = Number(cat.tarifa_0_2);
+    else if (km <= 5) preco = Number(cat.tarifa_2_5);
+    else if (km <= 10) preco = Number(cat.tarifa_5_10);
+    else if (km <= 15) preco = Number(cat.tarifa_10_15);
+    else if (km <= 20) preco = Number(cat.tarifa_15_20);
+    else preco = Number(cat.tarifa_15_20) + Math.round((km - 20) * Number(cat.preco_km_extra || 200));
   }
-  if (km <= 2) return Number(cat.tarifa_0_2);
-  if (km <= 5) return Number(cat.tarifa_2_5);
-  if (km <= 10) return Number(cat.tarifa_5_10);
-  if (km <= 15) return Number(cat.tarifa_10_15);
-  if (km <= 20) return Number(cat.tarifa_15_20);
-  return Number(cat.tarifa_15_20) + Math.round((km - 20) * Number(cat.preco_km_extra || 200));
+  return Math.max(400, preco);
 }
 
 function renderizarCategoriasHeetch() {
@@ -43,7 +46,7 @@ function renderizarCategoriasHeetch() {
     { id:'carga_grande', nome:'Cargas Maiores', icone:'🚚', descricao:'Mercadorias', tarifa_0_2:1200, tarifa_2_5:1800, tarifa_5_10:2600, tarifa_10_15:3500, tarifa_15_20:4500, preco_km_extra:350 }
   ];
   box.innerHTML = lista.map(c => {
-    const p = cliDestino ? calcularPrecoCategoria(cliDistKm, c.id) : Number(c.tarifa_0_2);
+    const p = cliDestino ? calcularPrecoCategoria(cliDistKm, c.id) : Math.max(400, Number(c.tarifa_0_2));
     return `<div class="cat-card ${c.id === atual ? 'selected' : ''}" onclick="selecionarCategoriaHeetch('${esc(c.id)}')">
       <div class="cat-left"><span class="cat-ico">${esc(c.icone)}</span><div><div class="cat-name">${esc(c.nome)}</div><div class="cat-desc">${esc(c.descricao || '')}</div></div></div>
       <div class="cat-price">${p} KZ</div>
@@ -76,6 +79,7 @@ function ajustarPrecoHeetch(delta) {
   cliPrecoEst = Math.max(minimo, cliPrecoEst + delta);
   document.getElementById('cliPrecoTxt').innerText = `${cliPrecoEst} KZ`;
 }
+
 function definirPinoOrigem(lat, lng) {
   cliOrigem = [lat, lng];
   const icoO = L.divIcon({ className:'custom-icon', html:'<div class="pin-ring-start"></div>', iconSize:[22,22], iconAnchor:[11,11] });
@@ -361,10 +365,8 @@ async function solicitarCorrida() {
 }
 
 async function carregarEstadoCliente() {
-
   const { data } = await sb.from('corridas')
     .select('*, motorista:motorista_id(nome_completo, telefone, foto_url, zona_atuacao, moto_modelo, moto_matricula, nota_media, lat, lng), proposta_mot:proposta_motorista_id(nome_completo, nota_media)')
-    .eq('cliente_id', usuarioAtual.id).order('criado_em', { ascending: false });
     .eq('cliente_id', usuarioAtual.id).order('criado_em', { ascending: false });
   const lista = data || [], ativa = lista.find(c => ['pendente', 'aceite', 'a_caminho', 'em_andamento'].includes(c.estado));
   corridaAtivaClienteObj = ativa || null;
@@ -392,10 +394,20 @@ async function carregarEstadoCliente() {
           <a href="${whatsappLink(m.telefone, 'Olá motoqueiro da CabeMotos N.A, já estou à espera!')}" target="_blank" class="btn btn-sm btn-green" style="margin:0;text-decoration:none;">💬 WhatsApp</a>
         </div>
       </div>` : '<p style="font-size:12px;color:#92400e;margin-top:6px;">Procurando motoqueiro aprovado...</p>'}
+      ${ativa.estado === 'pendente' && ativa.proposta_valor && ativa.proposta_mot ? `
+        <div style="background:#fef3c7;color:#111827;padding:10px;border-radius:10px;margin-top:8px;border:1.5px solid #f59e0b;">
+          <strong>💬 Proposta de ${esc(ativa.proposta_mot.nome_completo)} (⭐ ${ativa.proposta_mot.nota_media || 5.0})</strong><br>
+          <span>Propõe fazer a corrida por <strong>${ativa.proposta_valor} Kz</strong></span>
+          <div class="grid-2" style="margin-top:6px;">
+            <button class="btn btn-sm btn-green" style="margin:0;" onclick="responderPropostaCli('${ativa.id}',true)">✅ Aceitar ${ativa.proposta_valor} Kz</button>
+            <button class="btn btn-sm btn-red" style="margin:0;" onclick="responderPropostaCli('${ativa.id}',false)">✖️ Recusar</button>
+          </div>
+        </div>` : ''}
       ${podeCancelar ? `<button class="btn btn-sm btn-red" onclick="cancelarCorridaCliente('${ativa.id}','${ativa.estado}','${ativa.motorista_id || ''}')">Cancelar Solicitação</button>` : ''}`;
     atualizarPinMotoristaNoMapaCliente();
   } else {
     box.classList.add('hidden');
+    if (cliDestino) document.getElementById('btnSolicitarCorrida').disabled = false;
     if (mkCliMotorista && mapCliente) { mapCliente.removeLayer(mkCliMotorista); mkCliMotorista = null; }
   }
   document.getElementById('cliListaCorridas').innerHTML = lista.length === 0 ? '<p style="font-size:13px;color:var(--cinza);">Sem viagens.</p>' : lista.map(c => `
@@ -404,6 +416,16 @@ async function carregarEstadoCliente() {
       <div style="font-size:12px;color:#4b5563;">${esc(c.origem_texto)} → ${esc(c.destino_texto)} (${c.distancia_km} km)</div>
       ${c.estado === 'concluida' && !c.avaliacao ? `<button class="btn btn-sm btn-amber" onclick="abrirModalAvaliacao('${c.id}')">⭐ Avaliar</button>` : c.avaliacao ? `<div style="font-size:12px;color:#d97706;">${'★'.repeat(c.avaliacao)}</div>` : ''}
     </div>`).join('');
+}
+
+async function responderPropostaCli(id, aceitar) {
+  const { data, error } = await sb.rpc('responder_proposta_corrida', { p_corrida_id: id, p_aceitar: aceitar });
+  if (error) return avisar('Erro: ' + error.message);
+  if (aceitar && data && data[0]?.motorista_id && typeof dispararPush === 'function') {
+    dispararPush([data[0].motorista_id], '✅ Proposta aceite!', `O cliente aceitou ${data[0].preco_estimado} Kz!`);
+  }
+  avisar(aceitar ? '✅ Proposta aceite! Motoqueiro a caminho.' : 'Proposta recusada.');
+  carregarEstadoCliente();
 }
 
 async function atualizarPinMotoristaNoMapaCliente() {
