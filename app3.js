@@ -1,11 +1,21 @@
-let ultimoLogGps = 0, linhaMotRota = null, mkMotDest = null;
+let ultimoLogGps = 0, linhaMotRota = null, mkMotDest = null, pendentesMarkersMot = [], propostasMot = {};
+let wakeLockObj = null, pedidosJaAvisados = new Set(), mapAdmin = null, admMotMarkers = [];
+
+async function gerenciarTelaLigada(ativar) {
+  try {
+    if (ativar && 'wakeLock' in navigator) { if (!wakeLockObj) wakeLockObj = await navigator.wakeLock.request('screen'); }
+    else if (!ativar && wakeLockObj) { await wakeLockObj.release(); wakeLockObj = null; }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && perfilAtual?.tipo === 'motorista' && perfilAtual.disponivel) gerenciarTelaLigada(true);
+});
 
 function iniciarMotorista() {
   document.getElementById('motoristaApp').classList.remove('hidden');
   renderizarPerfil('motTabPerfil'); renderizarApoio('motTabApoio');
   document.getElementById('motInfoMoto').innerText = `${perfilAtual.moto_modelo || ''} • ${perfilAtual.moto_matricula || ''} • 📍 ${perfilAtual.zona_atuacao || 'Luanda'}`;
-  atualizarAvisoDocsMot();
-  atualizarUIMotoristaDisponivel();
+  atualizarAvisoDocsMot(); atualizarUIMotoristaDisponivel();
   setTimeout(() => {
     mapMotorista = L.map('mapMotorista', { zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 8 }).setView([-8.8390, 13.2894], 13);
     adicionarMapaBase(mapMotorista);
@@ -18,12 +28,8 @@ function atualizarAvisoDocsMot() {
   const box = document.getElementById('motAvisoAprovacao'), msg = document.getElementById('motMsgDocs'), btn = document.getElementById('btnToggleDisp');
   if (!perfilAtual.aprovado) {
     box.classList.remove('hidden'); btn.disabled = true;
-    msg.innerText = perfilAtual.estado_docs === 'reprovado'
-      ? '❌ Documento (BI) reprovado. Envie uma foto nítida do BI em Perfil.'
-      : '⏳ O seu Bilhete de Identidade (BI) está em análise pelo administrador.';
-  } else {
-    box.classList.add('hidden'); btn.disabled = false;
-  }
+    msg.innerText = perfilAtual.estado_docs === 'reprovado' ? '❌ Documento (BI) reprovado. Envie nova foto em Perfil.' : '⏳ O seu BI está em análise pelo administrador.';
+  } else { box.classList.add('hidden'); btn.disabled = false; }
 }
 
 function mudarAbaMotorista(aba, btn) {
@@ -42,11 +48,13 @@ function atualizarUIMotoristaDisponivel() {
 }
 
 async function alternarDisponibilidade() {
-  if (!perfilAtual.aprovado) return avisar('Aguarde aprovação administrativa primeiro.');
+  if (!perfilAtual.aprovado) return avisar('Aguarde aprovação administrativa.');
+  if (typeof desbloquearAudio === 'function') desbloquearAudio();
   const n = !perfilAtual.disponivel;
   const { error } = await sb.from('perfis').update({ disponivel: n }).eq('id', usuarioAtual.id);
   if (error) return avisar('Erro: ' + error.message);
-  perfilAtual.disponivel = n; atualizarUIMotoristaDisponivel(); carregarEstadoMotorista();
+  perfilAtual.disponivel = n; gerenciarTelaLigada(n);
+  atualizarUIMotoristaDisponivel(); carregarEstadoMotorista();
 }
 
 function iniciarGPSMotorista() {
@@ -60,11 +68,38 @@ function iniciarGPSMotorista() {
     }
     await sb.from('perfis').update({ lat, lng }).eq('id', usuarioAtual.id);
     const agora = Date.now();
-    if (agora - ultimoLogGps > 15000) {
-      ultimoLogGps = agora;
-      await sb.from('localizacoes').insert({ utilizador_id: usuarioAtual.id, lat, lng });
-    }
-  }, () => avisar('Permita o acesso ao GPS para receber corridas.'), { enableHighAccuracy: true, maximumAge: 5000 });
+    if (agora - ultimoLogGps > 15000) { ultimoLogGps = agora; await sb.from('localizacoes').insert({ utilizador_id: usuarioAtual.id, lat, lng }); }
+  }, () => avisar('Permita acesso ao GPS.'), { enableHighAccuracy: true, maximumAge: 5000 });
+}
+
+function verClienteNoMapaMot(oLat, oLng, dLat, dLng, nome) {
+  if (!mapMotorista) return;
+  const icoP = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
+  const icoD = L.divIcon({ className:'custom-icon', html:'🏁', iconSize:[30,30], iconAnchor:[15,30] });
+  if (mkMotCli) mkMotCli.setLatLng([oLat, oLng]); else mkMotCli = L.marker([oLat, oLng], { icon: icoP }).addTo(mapMotorista).bindPopup('👤 ' + esc(nome));
+  if (mkMotDest) mkMotDest.setLatLng([dLat, dLng]); else mkMotDest = L.marker([dLat, dLng], { icon: icoD }).addTo(mapMotorista).bindPopup('🏁 Destino');
+  if (linhaMotRota) mapMotorista.removeLayer(linhaMotRota);
+  linhaMotRota = L.polyline([[oLat, oLng], [dLat, dLng]], { color: '#ff2e63', weight: 4, dashArray: '6,6' }).addTo(mapMotorista);
+  mapMotorista.fitBounds([[oLat, oLng], [dLat, dLng]], { padding: [35, 35] });
+  document.getElementById('mapMotorista').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function ajustarPropostaMot(id, base, delta) {
+  const atual = propostasMot[id] ?? Number(base);
+  const novo = Math.max(Number(base), atual + delta);
+  propostasMot[id] = novo;
+  const btn = document.getElementById(`btnAceitar_${id}`);
+  if (btn) btn.innerText = novo > Number(base) ? `💰 Propor ${novo} Kz` : `✅ Aceitar ${base} Kz`;
+}
+
+async function enviarAceiteOuProposta(id, base, cliId) {
+  const val = propostasMot[id] ?? Number(base);
+  if (val <= Number(base)) return aceitarPedido(id);
+  const { error } = await sb.rpc('propor_preco_corrida', { p_corrida_id: id, p_novo_valor: val });
+  if (error) return avisar('Erro: ' + error.message);
+  if (typeof dispararPush === 'function') dispararPush([cliId], '💬 Proposta de Preço!', `O motoqueiro propôs ${val} Kz pela corrida.`);
+  avisar(`💬 Proposta de ${val} Kz enviada ao cliente!`);
+  carregarEstadoMotorista();
 }
 
 async function carregarEstadoMotorista() {
@@ -73,12 +108,14 @@ async function carregarEstadoMotorista() {
   const lista = minhas || [], ativa = lista.find(c => ['aceite', 'a_caminho', 'em_andamento'].includes(c.estado));
   const boxA = document.getElementById('motCorridaAtivaBox');
 
+  pendentesMarkersMot.forEach(m => mapMotorista?.removeLayer(m)); pendentesMarkersMot = [];
+
   if (ativa) {
     boxA.classList.remove('hidden'); const cli = ativa.cliente || {};
     const cat = CATEGORIAS_BD.find(ct => ct.id === ativa.categoria_id);
     boxA.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>${cat ? esc(cat.icone + ' ' + cat.nome) : '🏍️ Corrida Ativa'}</strong>${badgeEstado(ativa.estado)}</div>
       <p style="font-size:13px;margin:8px 0;">👤 <strong>${esc(cli.nome_completo)}</strong><br>📍 ${esc(ativa.origem_texto)} → 🏁 ${esc(ativa.destino_texto)}<br>💰 <strong>${ativa.preco_estimado} Kz</strong> (${ativa.distancia_km} km • ~${ativa.eta_minutos || 5} min)</p>
-      ${ativa.descricao_roupa ? `<div style="background:#fef3c7;padding:8px;border-radius:8px;font-size:12px;margin-bottom:6px;">👕 <strong>Roupa/Ref.:</strong> ${esc(ativa.descricao_roupa)}</div>` : ''}
+      ${ativa.descricao_roupa ? `<div style="background:#fef3c7;color:#111827;padding:8px;border-radius:8px;font-size:12px;margin-bottom:6px;">👕 <strong>Roupa/Ref.:</strong> ${esc(ativa.descricao_roupa)}</div>` : ''}
       ${ativa.foto_roupa_url ? `<img src="${esc(ativa.foto_roupa_url)}" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px;" />` : ''}
       <div class="grid-2" style="margin-bottom:8px;">
         <a href="tel:${esc(cli.telefone)}" class="btn btn-sm btn-dark" style="margin:0;text-decoration:none;">📞 Ligar</a>
@@ -89,19 +126,9 @@ async function carregarEstadoMotorista() {
         ${['aceite','a_caminho'].includes(ativa.estado) ? `<button class="btn btn-blue" onclick="atualizarEstadoCorridaMot('${ativa.id}','em_andamento','${ativa.cliente_id}')">▶️ Iniciar Viagem</button>` : ''}
         ${ativa.estado === 'em_andamento' ? `<button class="btn btn-green" onclick="concluirCorridaMot('${ativa.id}')">🏁 Finalizar Viagem</button>` : ''}
       </div>`;
-    if (mapMotorista) {
-      const icoP = L.divIcon({ className:'custom-icon', html:'📍', iconSize:[30,30], iconAnchor:[15,30] });
-      const icoD = L.divIcon({ className:'custom-icon', html:'🏁', iconSize:[30,30], iconAnchor:[15,30] });
-      if (mkMotCli) mkMotCli.setLatLng([ativa.origem_lat, ativa.origem_lng]); else mkMotCli = L.marker([ativa.origem_lat, ativa.origem_lng], { icon: icoP }).addTo(mapMotorista);
-      if (mkMotDest) mkMotDest.setLatLng([ativa.destino_lat, ativa.destino_lng]); else mkMotDest = L.marker([ativa.destino_lat, ativa.destino_lng], { icon: icoD }).addTo(mapMotorista);
-      if (linhaMotRota) mapMotorista.removeLayer(linhaMotRota);
-      linhaMotRota = L.polyline([[ativa.origem_lat, ativa.origem_lng], [ativa.destino_lat, ativa.destino_lng]], { color: '#2563eb', weight: 4, dashArray: '6,6' }).addTo(mapMotorista);
-    }
+    if (mapMotorista) verClienteNoMapaMot(ativa.origem_lat, ativa.origem_lng, ativa.destino_lat, ativa.destino_lng, cli.nome_completo);
   } else {
     boxA.classList.add('hidden');
-    if (mkMotCli && mapMotorista) { mapMotorista.removeLayer(mkMotCli); mkMotCli = null; }
-    if (mkMotDest && mapMotorista) { mapMotorista.removeLayer(mkMotDest); mkMotDest = null; }
-    if (linhaMotRota && mapMotorista) { mapMotorista.removeLayer(linhaMotRota); linhaMotRota = null; }
   }
 
   const boxP = document.getElementById('motListaPendentes');
@@ -110,28 +137,45 @@ async function carregarEstadoMotorista() {
   } else {
     const { data: pend } = await sb.from('corridas').select('*, cliente:cliente_id(nome_completo)').eq('estado', 'pendente').order('criado_em', { ascending: false });
     const filt = (pend || []).filter(c => !motCorridasRecusadas.has(c.id));
+    filt.forEach(c => {
+      if (!pedidosJaAvisados.has(c.id)) { pedidosJaAvisados.add(c.id); avisar(`🔔 Novo pedido: ${c.preco_estimado} Kz!`, true); }
+      if (mapMotorista) {
+        const ico = L.divIcon({ className:'custom-icon', html:'🙋', iconSize:[28,28], iconAnchor:[14,14] });
+        const mk = L.marker([c.origem_lat, c.origem_lng], { icon: ico }).addTo(mapMotorista)
+          .bindTooltip(`${esc(c.cliente?.nome_completo || 'Cliente')} (${c.preco_estimado} Kz)`, { permanent: true, direction: 'top', className: 'mot-map-label' });
+        pendentesMarkersMot.push(mk);
+      }
+    });
     boxP.innerHTML = filt.length === 0 ? '<p style="font-size:13px;color:var(--cinza);">Sem solicitações pendentes.</p>' : filt.map(c => {
       const cat = CATEGORIAS_BD.find(ct => ct.id === c.categoria_id);
+      const valAtual = propostasMot[c.id] ?? Number(c.preco_estimado);
+      const labelBtn = valAtual > Number(c.preco_estimado) ? `💰 Propor ${valAtual} Kz` : `✅ Aceitar ${c.preco_estimado} Kz`;
       return `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;">
         <strong>${c.preco_estimado} Kz</strong> • ${c.distancia_km} km • ${cat ? esc(cat.icone + ' ' + cat.nome) : '🏍️'}<br>
         <span style="font-size:12px;">👤 ${esc(c.cliente?.nome_completo)}<br>📍 ${esc(c.origem_texto)} → 🏁 ${esc(c.destino_texto)}</span>
-        ${c.descricao_roupa ? `<div style="font-size:11px;color:#92400e;margin-top:3px;">👕 ${esc(c.descricao_roupa)}</div>` : ''}
-        <div class="row-actions"><button class="btn btn-sm btn-green" onclick="aceitarPedido('${c.id}')">✅ Aceitar</button><button class="btn btn-sm btn-outline" onclick="recusarPedido('${c.id}')">✖️ Recusar</button></div>
+        ${c.descricao_roupa ? `<div style="font-size:11px;color:#f59e0b;margin-top:3px;">👕 ${esc(c.descricao_roupa)}</div>` : ''}
+        <div class="row-actions">
+          <button class="btn btn-sm btn-blue" onclick="verClienteNoMapaMot(${c.origem_lat},${c.origem_lng},${c.destino_lat},${c.destino_lng},'${esc(c.cliente?.nome_completo)}')">📍 Ver no Mapa</button>
+          <button class="btn btn-sm btn-outline" onclick="ajustarPropostaMot('${c.id}',${c.preco_estimado},-100)">−100</button>
+          <button class="btn btn-sm btn-amber" onclick="ajustarPropostaMot('${c.id}',${c.preco_estimado},100)">+100 Kz</button>
+        </div>
+        <div class="row-actions">
+          <button id="btnAceitar_${c.id}" class="btn btn-sm btn-green" onclick="enviarAceiteOuProposta('${c.id}',${c.preco_estimado},'${c.cliente_id}')">${labelBtn}</button>
+          <button class="btn btn-sm btn-outline" onclick="recusarPedido('${c.id}')">✖️ Recusar</button>
+        </div>
       </div>`;
     }).join('');
   }
 
   const conc = lista.filter(c => c.estado === 'concluida');
   document.getElementById('motTotalCorridas').innerText = conc.length;
-  const totalLiq = conc.reduce((s, c) => s + Number(c.ganho_motorista || c.preco_estimado || 0), 0);
-  document.getElementById('motTotalGanhos').innerText = `${totalLiq} Kz`;
+  document.getElementById('motTotalGanhos').innerText = `${conc.reduce((s, c) => s + Number(c.ganho_motorista || c.preco_estimado || 0), 0)} Kz`;
   document.getElementById('motNotaMedia').innerText = `${perfilAtual.nota_media || '5.0'} ⭐`;
 
   const avals = conc.filter(c => c.avaliacao);
   document.getElementById('motAvaliacoesLista').innerHTML = avals.length === 0 ? '<p style="font-size:13px;color:var(--cinza);">Sem avaliações ainda.</p>' : avals.map(a => `
     <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:12px;">
-      <strong style="color:#d97706;">${'★'.repeat(a.avaliacao)}</strong> (${esc(a.cliente?.nome_completo)})<br>
-      <span>${esc(a.comentario_avaliacao || 'Sem comentário.')}</span>
+      <strong style="color:#d97706;">${'★'.repeat(a.avaliacao)}</strong> (${esc(a.cliente?.nome_completo)})<br><span>${esc(a.comentario_avaliacao || 'Sem comentário.')}</span>
     </div>`).join('');
 
   document.getElementById('motHistoricoLista').innerHTML = lista.map(c => `
@@ -144,8 +188,9 @@ async function carregarEstadoMotorista() {
 async function aceitarPedido(id) {
   const { data, error } = await sb.rpc('aceitar_corrida', { p_corrida_id: id });
   if (error || !data || data.length === 0) return avisar('Corrida já aceite por outro motoqueiro ou cancelada.');
-  avisar('✅ Corrida aceite! Vá até ao cliente.'); carregarEstadoMotorista();
-  dispararPush([data[0].cliente_id], '🏍️ Corrida aceite!', 'Um motoqueiro aceitou e vai a caminho.');
+  avisar('✅ Corrida aceite! Vá até ao cliente.');
+  if (typeof dispararPush === 'function') dispararPush([data[0].cliente_id], '🏍️ Corrida aceite!', 'Um motoqueiro aceitou e vai a caminho.');
+  carregarEstadoMotorista();
 }
 function recusarPedido(id) { motCorridasRecusadas.add(id); carregarEstadoMotorista(); }
 async function atualizarEstadoCorridaMot(id, est, cliId) {
@@ -159,20 +204,44 @@ async function concluirCorridaMot(id) {
   const { data, error } = await sb.rpc('concluir_corrida', { p_corrida_id: id });
   if (error || !data || data.length === 0) return avisar('Erro ao concluir: ' + (error?.message || ''));
   avisar(`🏁 Viagem concluída! Seu ganho líquido: ${data[0].ganho_motorista} Kz`);
+  if (typeof dispararPush === 'function') dispararPush([data[0].cliente_id], '🏁 Viagem concluída!', 'Chegou ao destino. Avalie o motoqueiro!');
   carregarEstadoMotorista();
-  dispararPush([data[0].cliente_id], '🏁 Viagem concluída!', 'Chegou ao destino. Avalie o motoqueiro!');
 }
+
 // === ADMINISTRADOR ===
 function iniciarAdmin() {
   document.getElementById('adminApp').classList.remove('hidden'); renderizarPerfil('admTabPerfil');
   document.getElementById('admTelApoio').value = configApp.telefone_apoio || '+244951026204';
   adminCarregarDados();
+  setInterval(() => { if (perfilAtual?.tipo === 'admin') adminCarregarDados(); }, 10000);
 }
 function mudarAbaAdmin(aba, btn) {
   ['admTabRelatorios','admTabMotoristas','admTabClientes','admTabCorridas','admTabPerfil'].forEach(id => document.getElementById(id).classList.add('hidden'));
   document.getElementById({ relatorios:'admTabRelatorios', motoristas:'admTabMotoristas', clientes:'admTabClientes', corridas:'admTabCorridas', perfil:'admTabPerfil' }[aba]).classList.remove('hidden');
   if (btn) { document.querySelectorAll('#adminApp .nav-item').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
   adminCarregarDados();
+  if (aba === 'motoristas') setTimeout(() => { if (mapAdmin) mapAdmin.invalidateSize(); }, 200);
+}
+
+function atualizarMapaAdmin(mots) {
+  const el = document.getElementById('mapAdmin');
+  if (!el || document.getElementById('admTabMotoristas').classList.contains('hidden')) return;
+  if (!mapAdmin) {
+    mapAdmin = L.map('mapAdmin', { zoomControl: false, maxBounds: LIMITES_LB, maxBoundsViscosity: 1.0, minZoom: 8 }).setView([-8.8390, 13.2894], 12);
+    adicionarMapaBase(mapAdmin);
+  }
+  admMotMarkers.forEach(m => mapAdmin.removeLayer(m)); admMotMarkers = [];
+  const pts = [];
+  mots.forEach(m => {
+    if (!m.lat || !m.lng) return;
+    pts.push([m.lat, m.lng]);
+    const ico = L.divIcon({ className:'custom-icon', html:'🏍️', iconSize:[28,28], iconAnchor:[14,14] });
+    const mk = L.marker([m.lat, m.lng], { icon: ico }).addTo(mapAdmin)
+      .bindTooltip(`${m.disponivel ? '🟢' : '🔴'} ${esc(m.nome_completo)}`, { permanent: true, direction: 'top', offset: [0, -10], className: 'mot-map-label' })
+      .bindPopup(`<strong>${esc(m.nome_completo)}</strong> (${esc(m.telefone)})<br>🏍️ ${esc(m.moto_modelo)} • <strong>${esc(m.moto_matricula)}</strong><br>📍 ${esc(m.zona_atuacao || 'Luanda')}`);
+    admMotMarkers.push(mk);
+  });
+  if (pts.length > 0 && admMotMarkers.length > 0) mapAdmin.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
 }
 
 async function adminCarregarDados() {
@@ -203,6 +272,8 @@ async function adminCarregarDados() {
     <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:12px;">
       <strong>Total: ${p.valor_total || p.valor_pago} Kz</strong> • Comissão: <strong style="color:#d97706;">${p.comissao_admin || 0} Kz</strong> • Moto: <strong style="color:var(--verde);">${p.ganho_motorista || 0} Kz</strong> (${esc(p.metodo || p.metodo_pagamento || 'dinheiro')})
     </div>`).join('');
+
+  atualizarMapaAdmin(mots);
 
   document.getElementById('admMotoristasLista').innerHTML = mots.map(m => `
     <div style="border-bottom:1px solid #e5e7eb;padding:10px 0;font-size:13px;">
@@ -269,14 +340,10 @@ async function adminAlterarPerfil(id, campos) {
 }
 async function adminSalvarCategoria(id) {
   const upd = {
-    tarifa_0_2: Number(document.getElementById(`c02_${id}`).value),
-    tarifa_2_5: Number(document.getElementById(`c25_${id}`).value),
-    tarifa_5_10: Number(document.getElementById(`c510_${id}`).value),
-    tarifa_10_15: Number(document.getElementById(`c1015_${id}`).value),
-    tarifa_15_20: Number(document.getElementById(`c1520_${id}`).value),
-    preco_km_extra: Number(document.getElementById(`cext_${id}`).value),
-    comissao_pct: Number(document.getElementById(`ccom_${id}`).value),
-    atualizado_em: new Date().toISOString()
+    tarifa_0_2: Number(document.getElementById(`c02_${id}`).value), tarifa_2_5: Number(document.getElementById(`c25_${id}`).value),
+    tarifa_5_10: Number(document.getElementById(`c510_${id}`).value), tarifa_10_15: Number(document.getElementById(`c1015_${id}`).value),
+    tarifa_15_20: Number(document.getElementById(`c1520_${id}`).value), preco_km_extra: Number(document.getElementById(`cext_${id}`).value),
+    comissao_pct: Number(document.getElementById(`ccom_${id}`).value), atualizado_em: new Date().toISOString()
   };
   const { error } = await sb.from('categorias_transporte').update(upd).eq('id', id);
   if (error) return avisar('Erro ao salvar categoria.');
