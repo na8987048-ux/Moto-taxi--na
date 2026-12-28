@@ -174,3 +174,33 @@ body.dark-mode .settings-gear { background: rgba(255,255,255,0.14); color: #fff;
 body.dark-mode .stat-val, body.dark-mode .set-item { color: #ffffff; border-color: #1f2937; }
 body.dark-mode .btn-outline { color: #f3f4f6; border-color: #4b5563; }
 .mot-map-label { background: #111827 !important; color: #ffffff !important; border: 1.5px solid #ff3b1d !important; font-weight: 800; font-size: 11px; border-radius: 8px; padding: 2px 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+
+/* Interface Escura Login/Registo & Foto da Moto no Cliente */
+.fb-auth-screen {
+  position: fixed; inset: 0; overflow-y: auto; z-index: 920;
+  background: #131b24; color: #f3f4f6; display: flex; flex-direction: column;
+  justify-content: space-between; padding: 16px 20px 26px;
+}
+.fb-topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.fb-back { background: none; border: none; color: #e5e7eb; font-size: 22px; cursor: pointer; padding: 4px 8px; }
+.fb-lang { background: transparent; border: none; color: #9ca3af; font-size: 13px; font-weight: 600; width: auto; margin: 0 auto; }
+.fb-logo-center { text-align: center; margin: 18px 0 22px; }
+.fb-input {
+  width: 100%; padding: 15px 14px; border-radius: 12px; font-size: 15px;
+  background: #1c2632; border: 1.5px solid #334155; color: #ffffff; margin-bottom: 10px;
+}
+.fb-input::placeholder { color: #94a3b8; }
+.fb-input:focus { border-color: #60a5fa; outline: none; }
+.fb-btn-pill {
+  width: 100%; padding: 14px; border: none; border-radius: 999px;
+  background: #1877f2; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px;
+}
+.fb-btn-outline {
+  width: 100%; padding: 12px; border-radius: 999px; background: transparent;
+  border: 1.5px solid #3b82f6; color: #60a5fa; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.fb-link { display: block; text-align: center; color: #e5e7eb; font-size: 13px; font-weight: 600; margin-top: 16px; text-decoration: none; }
+.fb-footer { text-align: center; color: #9ca3af; font-size: 12px; font-weight: 700; margin-top: 14px; letter-spacing: 0.5px; }
+.fb-auth-screen label { color: #cbd5e1; }
+.fb-auth-screen select { background: #1c2632; color: #fff; border-color: #334155; }
+.moto-foto-cli { width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; margin-top: 8px; border: 1px solid #d1d5db; }
