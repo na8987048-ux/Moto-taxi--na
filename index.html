@@ -15,13 +15,22 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "a79d6bc5-3f86-45d8-9726-13fe0a0bda7f",
+        serviceWorkerParam: { scope: "/Moto-taxi--na/" },
+        serviceWorkerPath: "Moto-taxi--na/OneSignalSDKWorker.js"
+      });
+    });
+  </script>
 </head>
 <body>
 
   <div id="welcomeScreen" class="welcome-screen">
-    <button class="settings-gear welcome-gear" onclick="abrirDefinicoes()" title="Definições">⚙️</button>
     <div class="welcome-top">
-      <!-- Logotipo: Moto Vermelha com Capacete -->
       <svg width="46" height="46" viewBox="0 0 512 512">
         <rect width="512" height="512" rx="110" fill="#111827"/>
         <rect x="18" y="18" width="476" height="476" rx="94" fill="none" stroke="#ef1b1b" stroke-width="14"/>
@@ -29,13 +38,8 @@
         <circle cx="196" cy="214" r="26" fill="none" stroke="#fff" stroke-width="11"/>
         <circle cx="316" cy="214" r="26" fill="none" stroke="#fff" stroke-width="11"/>
         <path d="M180 208 L244 220 L248 210 L188 196 Z" fill="#d1d5db"/>
-        <path d="M210 170 L244 172 L240 184 L214 184 Z" fill="#ef1b1b"/>
         <path d="M236 164 Q264 146 296 164 L288 184 L244 182 Z" fill="#ef1b1b"/>
-        <path d="M254 162 L280 166 L268 176" fill="none" stroke="#fff" stroke-width="5"/>
         <path d="M294 150 L316 214" stroke="#d1d5db" stroke-width="8" stroke-linecap="round"/>
-        <path d="M292 178 Q316 166 336 182" fill="none" stroke="#ef1b1b" stroke-width="10" stroke-linecap="round"/>
-        <path d="M296 146 L320 152 L314 168 L294 164 Z" fill="#ef1b1b"/>
-        <circle cx="322" cy="158" r="5" fill="#f59e0b"/>
         <path d="M234 162 L254 134" stroke="#ef1b1b" stroke-width="16" stroke-linecap="round"/>
         <circle cx="262" cy="108" r="22" fill="#fbbf24" stroke="#fff" stroke-width="4"/>
         <path d="M266 100 L284 104 L281 116 L264 113 Z" fill="#111827"/>
@@ -48,23 +52,14 @@
       <h1>CONFIÁVEIS E<br>ECONÓMICAS</h1>
       <div class="welcome-hero-row">
         <span>VIAGENS</span>
-        <!-- Mostra a sua foto moto.png; se ainda não subiu, mostra o desenho da moto vermelha -->
         <img src="moto.png" alt="Moto" style="width:128px;height:auto;object-fit:contain;" onerror="this.style.display='none';document.getElementById('svgMotoHero').style.display='block';" />
         <svg id="svgMotoHero" style="display:none;" width="128" height="80" viewBox="0 0 180 110">
-          <circle cx="40" cy="80" r="21" fill="none" stroke="#111827" stroke-width="8"/><circle cx="40" cy="80" r="10" fill="none" stroke="#4b5563" stroke-width="3"/>
-          <circle cx="142" cy="80" r="21" fill="none" stroke="#111827" stroke-width="8"/><circle cx="142" cy="80" r="10" fill="none" stroke="#d1d5db" stroke-width="4" stroke-dasharray="4 3"/>
+          <circle cx="40" cy="80" r="21" fill="none" stroke="#111827" stroke-width="8"/>
+          <circle cx="142" cy="80" r="21" fill="none" stroke="#111827" stroke-width="8"/>
           <path d="M20 72 L76 84 L82 76 L28 62 Z" fill="#d1d5db" stroke="#111827" stroke-width="2"/>
-          <rect x="68" y="54" width="32" height="24" rx="4" fill="#1f2937"/>
-          <path d="M22 48 L48 46 L44 56 L24 56 Z" fill="#ef1b1b"/>
-          <path d="M38 40 Q60 46 76 40 L72 50 L42 50 Z" fill="#1f2937"/>
           <path d="M72 40 Q92 26 114 40 L108 56 L76 54 Z" fill="#ef1b1b"/>
-          <path d="M84 38 L100 42 L90 50" fill="none" stroke="#fff" stroke-width="4"/>
           <line x1="114" y1="32" x2="142" y2="80" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
           <path d="M122 58 Q144 46 162 60" fill="none" stroke="#ef1b1b" stroke-width="7" stroke-linecap="round"/>
-          <path d="M114 28 L134 33 L129 48 L112 44 Z" fill="#ef1b1b"/>
-          <path d="M128 34 L137 37 L134 45 L127 44 Z" fill="#fff" stroke="#111827" stroke-width="1.5"/>
-          <circle cx="138" cy="39" r="3" fill="#f59e0b"/>
-          <path d="M108 26 L100 12 L90 10 M118 28 L126 14 L136 12" fill="none" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
         </svg>
       </div>
       <p class="welcome-sub">Plataforma de transporte em Luanda e Bengo: moto 2 rodas, 3 rodas e cargas com segurança.</p>
@@ -75,23 +70,16 @@
       </div>
     </div>
 
-    <!-- Animação de Processamento: Moto Vermelha + Capacete + Rodas Girando -->
     <div class="road-anim-box">
       <div class="road-stage">
         <div class="road-dashes"></div>
-        <svg class="moto-runner" viewBox="0 0 180 115" style="width:105px;height:66px;">
+        <svg class="moto-runner" viewBox="0 0 180 115">
           <g class="wheel-spin"><circle cx="40" cy="86" r="20" fill="none" stroke="#111827" stroke-width="7"/><line x1="40" y1="66" x2="40" y2="106" stroke="#ef1b1b" stroke-width="3"/><line x1="20" y1="86" x2="60" y2="86" stroke="#ef1b1b" stroke-width="3"/></g>
           <g class="wheel-spin"><circle cx="142" cy="86" r="20" fill="none" stroke="#111827" stroke-width="7"/><line x1="142" y1="66" x2="142" y2="106" stroke="#ef1b1b" stroke-width="3"/><line x1="122" y1="86" x2="162" y2="86" stroke="#ef1b1b" stroke-width="3"/></g>
           <path d="M22 78 L76 90 L82 82 L28 68 Z" fill="#d1d5db" stroke="#111827" stroke-width="2"/>
-          <rect x="68" y="60" width="32" height="24" rx="4" fill="#1f2937"/>
-          <path d="M22 54 L48 52 L44 62 L24 62 Z" fill="#ef1b1b"/>
           <path d="M72 46 Q92 32 114 46 L108 62 L76 60 Z" fill="#ef1b1b"/>
-          <path d="M84 44 L100 48 L90 56" fill="none" stroke="#fff" stroke-width="4"/>
           <line x1="114" y1="38" x2="142" y2="86" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
           <path d="M122 64 Q144 52 162 66" fill="none" stroke="#ef1b1b" stroke-width="7" stroke-linecap="round"/>
-          <path d="M114 34 L134 39 L129 54 L112 50 Z" fill="#ef1b1b"/>
-          <circle cx="138" cy="45" r="3" fill="#f59e0b"/>
-          <path d="M62 46 L74 62 L68 78" fill="none" stroke="#111827" stroke-width="9" stroke-linecap="round"/>
           <path d="M56 46 L76 24" stroke="#ef1b1b" stroke-width="14" stroke-linecap="round"/>
           <path d="M74 28 L110 32" stroke="#111827" stroke-width="7" stroke-linecap="round"/>
           <circle cx="82" cy="14" r="13" fill="#fbbf24" stroke="#111827" stroke-width="3"/>
@@ -113,16 +101,14 @@
         <circle cx="190" cy="224" r="28" fill="none" stroke="#fff" stroke-width="14"/>
         <circle cx="322" cy="224" r="28" fill="none" stroke="#fff" stroke-width="14"/>
         <path d="M220 170 Q258 148 296 170 L288 194 L228 192 Z" fill="#ef1b1b"/>
-        <path d="M294 156 L322 224" stroke="#d1d5db" stroke-width="10" stroke-linecap="round"/>
         <path d="M228 168 L252 134" stroke="#ef1b1b" stroke-width="22" stroke-linecap="round"/>
         <circle cx="262" cy="98" r="26" fill="#fbbf24" stroke="#fff" stroke-width="6"/>
-        <path d="M266 88 L288 94 L284 108 L264 104 Z" fill="#111827"/>
         <text x="256" y="425" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="135" fill="#fff">N.A</text>
       </svg>
       <div><div class="brand-title">CabeMotos N.A</div><div class="brand-sub">Transporte & Cargas</div></div>
     </div>
     <div class="header-right">
-      <button class="settings-gear" onclick="abrirDefinicoes()" title="Definições">⚙️</button>
+      <button id="btnSettingsGear" class="settings-gear hidden" onclick="abrirDefinicoes()" title="Definições">⚙️</button>
       <button id="btnNotifBell" class="bell-btn hidden" onclick="abrirModalNotificacoes()">🔔<span id="notifCountBadge" class="bell-count hidden">0</span></button>
       <div id="headerUser" class="user-chip hidden" onclick="abrirPerfilRapido()">
         <img id="headerAvatar" class="avatar-sm" src="" alt="Foto" /><span id="headerNome">User</span>
@@ -132,67 +118,94 @@
 
   <div id="toast" class="hidden"></div>
 
-  <!-- AUTENTICAÇÃO -->
-  <div id="authScreen" class="container hidden">
-    <div class="card">
+  <div id="authScreen" class="fb-auth-screen hidden">
+    <div>
+      <div class="fb-topbar">
+        <button class="fb-back" onclick="voltarAuthTela()">←</button>
+        <select class="fb-lang" onchange="aplicarIdioma(this.value)">
+          <option value="pt">Português (Portugal)</option>
+          <option value="en">English</option>
+        </select>
+        <span style="width:30px;"></span>
+      </div>
+
+      <div class="fb-logo-center">
+        <svg width="66" height="66" viewBox="0 0 512 512">
+          <circle cx="256" cy="256" r="245" fill="#ef1b1b"/>
+          <circle cx="190" cy="240" r="28" fill="none" stroke="#fff" stroke-width="14"/>
+          <circle cx="322" cy="240" r="28" fill="none" stroke="#fff" stroke-width="14"/>
+          <path d="M220 190 Q258 170 296 190 L288 212 L228 210 Z" fill="#111827"/>
+          <path d="M294 176 L322 240" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+          <path d="M228 188 L252 154" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+          <circle cx="262" cy="118" r="26" fill="#fbbf24" stroke="#111827" stroke-width="6"/>
+          <text x="256" y="400" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="115" fill="#fff">N.A</text>
+        </svg>
+      </div>
+
       <div id="secLogin">
-        <h3 style="justify-content:center;font-size:20px;">🔐 Iniciar Sessão</h3>
-        <label>Número de Telefone / WhatsApp</label>
-        <input type="tel" id="loginTel" placeholder="Ex: 923 000 000" />
-        <label>Palavra-passe</label>
-        <div class="pwd-wrap"><input type="password" id="loginSenha" placeholder="Sua senha" /><button type="button" class="pwd-eye" onclick="verSenha('loginSenha', this)">👁️</button></div>
-        <button class="btn btn-primary" onclick="fazerLogin()">Entrar no Aplicativo</button>
-        <div style="text-align:center;margin-top:12px;"><a href="#" onclick="mostrarTelaAuth('recuperar');return false;" style="color:var(--azul);font-size:13px;font-weight:600;">Esqueceu a palavra-passe? Recuperar conta</a></div>
-        <hr style="border:none;border-top:1px solid #e5e7eb;margin:14px 0;" />
-        <button class="btn btn-dark" style="margin-top:0;" onclick="mostrarTelaAuth('registo')">Criar Conta Grátis</button>
+        <input type="tel" id="loginTel" class="fb-input" placeholder="Número de telemóvel" />
+        <div class="pwd-wrap">
+          <input type="password" id="loginSenha" class="fb-input" placeholder="Palavra-passe" />
+          <button type="button" class="pwd-eye" onclick="verSenha('loginSenha', this)">👁️</button>
+        </div>
+        <button class="fb-btn-pill" onclick="fazerLogin()">Iniciar sessão</button>
+        <a href="#" class="fb-link" onclick="mostrarTelaAuth('recuperar');return false;">Esqueceste-te da palavra-passe?</a>
       </div>
 
       <div id="secRegisto" class="hidden">
-        <h3 style="justify-content:center;">📝 Criar Conta</h3>
-        <p id="regPassoIndicador" style="text-align:center;font-size:12px;color:var(--yango);font-weight:700;margin-bottom:6px;">Etapa 1 de 3</p>
-        <div style="height:6px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-bottom:12px;"><div id="regProgressBar" style="height:100%;width:33%;background:var(--yango);"></div></div>
+        <p id="regPassoIndicador" style="text-align:center;font-size:12px;color:#60a5fa;font-weight:700;margin-bottom:6px;">Etapa 1 de 3</p>
+        <div style="height:5px;background:#334155;border-radius:6px;overflow:hidden;margin-bottom:14px;"><div id="regProgressBar" style="height:100%;width:33%;background:#1877f2;"></div></div>
 
         <div id="regStep1">
-          <div id="msgAtracaoReg" style="background:#fff5f3;border:1px solid #fecaca;padding:10px;border-radius:10px;font-size:12px;color:#991b1b;margin-bottom:8px;">🚀 Viaje rápido ou envie cargas em Luanda e Bengo!</div>
+          <div id="msgAtracaoReg" style="background:#1c2632;border:1px solid #334155;padding:10px;border-radius:10px;font-size:12px;color:#cbd5e1;margin-bottom:10px;">🚀 Viaje rápido ou envie cargas em Luanda e Bengo!</div>
           <label>Tipo de Utilizador</label>
-          <select id="regTipo" onchange="toggleCamposMotorista()">
+          <select id="regTipo" class="fb-input" onchange="toggleCamposMotorista()">
             <option value="cliente">🙋 Cliente (Passageiro / Cargas)</option>
             <option value="motorista">🏍️ Motoqueiro (Trabalhar)</option>
           </select>
-          <label>Nome Completo</label><input type="text" id="regNome" placeholder="Ex: João Manuel" />
-          <button class="btn btn-primary" onclick="irEtapaRegisto(2)">Próximo ➔</button>
+          <input type="text" id="regNome" class="fb-input" placeholder="Nome completo" />
+          <button class="fb-btn-pill" onclick="irEtapaRegisto(2)">Próximo ➔</button>
         </div>
 
         <div id="regStep2" class="hidden">
-          <label id="lblRegTel">Número de Telefone</label><input type="tel" id="regTelefone" placeholder="Ex: 923 000 000" />
-          <label id="lblRegFoto">Fotografia de Perfil</label><input type="file" id="regFoto" accept="image/*" />
-          <p id="regFotoObrigMsg" class="hidden" style="font-size:11px;color:var(--yango);font-weight:700;">📸 Foto obrigatória para motoqueiros!</p>
+          <label id="lblRegTel">Número de telemóvel</label>
+          <input type="tel" id="regTelefone" class="fb-input" placeholder="Ex: 923 000 000" />
+          <label id="lblRegFoto">Fotografia de Perfil</label>
+          <input type="file" id="regFoto" class="fb-input" accept="image/*" />
+          <p id="regFotoObrigMsg" class="hidden" style="font-size:11px;color:#fbbf24;font-weight:700;margin:-4px 0 8px;">📸 Foto obrigatória para motoqueiros!</p>
           <div id="camposMotoristaReg" class="hidden">
-            <label>Zona ou Bairro onde atua</label><input type="text" id="regZonaAtuacao" placeholder="Ex: Kilamba, Benfica, Viana..." />
-            <label>Dados da Motorizada (Marca/Cor)</label><input type="text" id="regMotoModelo" placeholder="Ex: Lingken 150 Preta" />
-            <label>Matrícula / Nº Identificação</label><input type="text" id="regMotoMatricula" placeholder="Ex: LD-45-89-AB" />
-            <label>Documento: Bilhete de Identidade (BI - Obrigatório)</label><input type="file" id="regDocBI" accept="image/*" />
+            <input type="text" id="regZonaAtuacao" class="fb-input" placeholder="Zona ou Bairro onde atua (Ex: Benfica, Kilamba)" />
+            <input type="text" id="regMotoModelo" class="fb-input" placeholder="Dados da Motorizada (Ex: Lingken 150 Vermelha)" />
+            <input type="text" id="regMotoMatricula" class="fb-input" placeholder="Matrícula (Ex: LD-45-89-AB)" />
+            <label>🏍️ Foto da Motorizada (para o cliente ver - Obrigatório)</label>
+            <input type="file" id="regFotoMoto" class="fb-input" accept="image/*" />
+            <label>🪪 Foto do BI - FRENTE (Obrigatório)</label>
+            <input type="file" id="regDocBIFrente" class="fb-input" accept="image/*" />
+            <label>🪪 Foto do BI - TRÁS / VERSO (Obrigatório)</label>
+            <input type="file" id="regDocBIVerso" class="fb-input" accept="image/*" />
           </div>
-          <div class="grid-2"><button class="btn btn-outline" onclick="irEtapaRegisto(1)">⬅ Voltar</button><button class="btn btn-primary" onclick="irEtapaRegisto(3)">Próximo ➔</button></div>
+          <div class="grid-2"><button class="fb-btn-outline" onclick="irEtapaRegisto(1)">⬅ Voltar</button><button class="fb-btn-pill" style="margin:0;" onclick="irEtapaRegisto(3)">Próximo ➔</button></div>
         </div>
 
         <div id="regStep3" class="hidden">
-          <label>Palavra-passe (mín. 6)</label>
-          <div class="pwd-wrap"><input type="password" id="regSenha" oninput="verificarSenhasIguais()" /><button type="button" class="pwd-eye" onclick="verSenha('regSenha', this)">👁️</button></div>
-          <label>Confirmar Palavra-passe</label>
-          <div class="pwd-wrap"><input type="password" id="regSenhaConf" oninput="verificarSenhasIguais()" /><button type="button" class="pwd-eye" onclick="verSenha('regSenhaConf', this)">👁️</button></div>
-          <p id="regSenhaMatchMsg" style="font-size:12px;margin-top:6px;font-weight:700;"></p>
-          <div class="grid-2"><button class="btn btn-outline" onclick="irEtapaRegisto(2)">⬅ Voltar</button><button class="btn btn-green" onclick="criarConta()">✅ Registar</button></div>
+          <div class="pwd-wrap"><input type="password" id="regSenha" class="fb-input" placeholder="Palavra-passe (mín. 6)" oninput="verificarSenhasIguais()" /><button type="button" class="pwd-eye" onclick="verSenha('regSenha', this)">👁️</button></div>
+          <div class="pwd-wrap"><input type="password" id="regSenhaConf" class="fb-input" placeholder="Confirmar palavra-passe" oninput="verificarSenhasIguais()" /><button type="button" class="pwd-eye" onclick="verSenha('regSenhaConf', this)">👁️</button></div>
+          <p id="regSenhaMatchMsg" style="font-size:12px;margin:4px 0 8px;font-weight:700;"></p>
+          <div class="grid-2"><button class="fb-btn-outline" onclick="irEtapaRegisto(2)">⬅ Voltar</button><button class="fb-btn-pill" style="margin:0;background:#16a34a;" onclick="criarConta()">✅ Registar</button></div>
         </div>
-        <div style="text-align:center;margin-top:12px;"><a href="#" onclick="mostrarTelaAuth('login');return false;" style="color:var(--cinza);font-size:13px;">Já tem conta? <strong>Iniciar Sessão</strong></a></div>
       </div>
 
       <div id="secRecuperar" class="hidden">
-        <h3 style="justify-content:center;">🔑 Recuperar Conta</h3>
-        <label>Número de Telefone</label><input type="tel" id="recTelefone" placeholder="Ex: 923 000 000" />
-        <button class="btn btn-green" onclick="recuperarSenha()">💬 Solicitar no WhatsApp</button>
-        <div style="text-align:center;margin-top:12px;"><a href="#" onclick="mostrarTelaAuth('login');return false;" style="color:var(--azul);font-size:13px;">⬅ Voltar</a></div>
+        <p style="font-size:13px;color:#cbd5e1;text-align:center;margin-bottom:12px;">Informe o seu número de telemóvel para recuperar a palavra-passe com a central.</p>
+        <input type="tel" id="recTelefone" class="fb-input" placeholder="Número de telemóvel" />
+        <button class="fb-btn-pill" style="background:#16a34a;" onclick="recuperarSenha()">💬 Solicitar no WhatsApp</button>
       </div>
+    </div>
+
+    <div id="authBottomBox">
+      <button id="btnAuthCriar" class="fb-btn-outline" onclick="mostrarTelaAuth('registo')">Criar conta nova</button>
+      <button id="btnAuthVoltarLogin" class="fb-btn-outline hidden" onclick="mostrarTelaAuth('login')">Já tens conta? Iniciar sessão</button>
+      <div class="fb-footer">🏍️ CabeMotos N.A</div>
     </div>
   </div>
   <!-- PAINEL DO CLIENTE -->
@@ -294,12 +307,10 @@
         <div class="card"><h3>📊 Estatísticas & Relatórios</h3><div class="grid-2" id="admStatsGrid"></div></div>
         <div class="card"><h3>💳 Gestão de Pagamentos & Comissões</h3><div id="admPagamentosLista">Carregando...</div></div>
       </div>
-     
       <div id="admTabMotoristas" class="hidden">
         <div class="card"><h3>🗺️ Onde estão os Motoqueiros</h3><div id="mapAdmin" class="map-box" style="height:260px;"></div></div>
         <div class="card"><h3>🏍️ Motoqueiros & Aprovação de BI</h3><div id="admMotoristasLista">Carregando...</div></div>
       </div>
-      
       <div id="admTabClientes" class="hidden">
         <div class="card">
           <h3>➕ Cadastrar Cliente</h3>
@@ -327,32 +338,20 @@
     </nav>
   </div>
 
-  <!-- MODAIS -->
-  <div id="modalAvaliacao" class="modal-bg hidden"><div class="card modal-card"><h3>⭐ Avaliar Motoqueiro</h3><div class="stars" id="estrelasBox"><span onclick="selecionarEstrela(1)">☆</span><span onclick="selecionarEstrela(2)">☆</span><span onclick="selecionarEstrela(3)">☆</span><span onclick="selecionarEstrela(4)">☆</span><span onclick="selecionarEstrela(5)">☆</span></div><textarea id="avaliacaoComentario" rows="3" placeholder="Comentário..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar</button><button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button></div></div></div>
-  <div id="modalNotificacoes" class="modal-bg hidden"><div class="card modal-card"><h3>🔔 Notificações</h3><div id="listaNotificacoes">Sem notificações.</div><button class="btn btn-dark" onclick="fecharModalNotificacoes()">Fechar</button></div></div>
-  <div id="modalReclamacao" class="modal-bg hidden"><div class="card modal-card"><h3>⚠️ Enviar Reclamação</h3><label>Assunto</label><input type="text" id="recAssunto" placeholder="Ex: Atraso, cobrança, conduta..." /><label>Descrição</label><textarea id="recDescricao" rows="3" placeholder="Explique o ocorrido..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarReclamacao()">Enviar</button><button class="btn btn-outline" onclick="document.getElementById('modalReclamacao').classList.add('hidden')">Cancelar</button></div></div></div>
-  <div id="modalDocumento" class="modal-bg hidden"><div class="card modal-card"><h3>🪪 Bilhete de Identidade</h3><img id="imgDocumentoPreview" src="" style="width:100%;border-radius:10px;margin:8px 0;" /><button class="btn btn-dark" onclick="document.getElementById('modalDocumento').classList.add('hidden')">Fechar</button></div></div>
-<div id="settingsScreen" class="container hidden">
+  <!-- DEFINIÇÕES E MODAIS -->
+  <div id="settingsScreen" class="container hidden">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
       <button class="btn btn-sm btn-outline" style="margin:0;" onclick="fecharDefinicoes()">⬅ Voltar</button>
       <h2 style="font-size:18px;">⚙️ Definições</h2>
     </div>
     <div id="settingsBody"></div>
   </div>
+  <div id="modalAvaliacao" class="modal-bg hidden"><div class="card modal-card"><h3>⭐ Avaliar Motoqueiro</h3><div class="stars" id="estrelasBox"><span onclick="selecionarEstrela(1)">☆</span><span onclick="selecionarEstrela(2)">☆</span><span onclick="selecionarEstrela(3)">☆</span><span onclick="selecionarEstrela(4)">☆</span><span onclick="selecionarEstrela(5)">☆</span></div><textarea id="avaliacaoComentario" rows="3" placeholder="Comentário..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarAvaliacao()">Enviar</button><button class="btn btn-outline" onclick="fecharModalAvaliacao()">Cancelar</button></div></div></div>
+  <div id="modalNotificacoes" class="modal-bg hidden"><div class="card modal-card"><h3>🔔 Notificações</h3><div id="listaNotificacoes">Sem notificações.</div><button class="btn btn-dark" onclick="fecharModalNotificacoes()">Fechar</button></div></div>
+  <div id="modalReclamacao" class="modal-bg hidden"><div class="card modal-card"><h3>⚠️ Enviar Reclamação</h3><label>Assunto</label><input type="text" id="recAssunto" placeholder="Ex: Atraso, cobrança, conduta..." /><label>Descrição</label><textarea id="recDescricao" rows="3" placeholder="Explique o ocorrido..."></textarea><div class="row-actions"><button class="btn btn-primary" onclick="enviarReclamacao()">Enviar</button><button class="btn btn-outline" onclick="document.getElementById('modalReclamacao').classList.add('hidden')">Cancelar</button></div></div></div>
+  <div id="modalDocumento" class="modal-bg hidden"><div class="card modal-card"><h3>🪪 Documento / Foto</h3><img id="imgDocumentoPreview" src="" style="width:100%;border-radius:10px;margin:8px 0;" /><button class="btn btn-dark" onclick="document.getElementById('modalDocumento').classList.add('hidden')">Fechar</button></div></div>
   <div id="modalInfoLegal" class="modal-bg hidden"><div class="card modal-card"><h3 id="legalTitulo"></h3><p id="legalTexto" style="font-size:13px;line-height:1.5;margin:10px 0;"></p><button class="btn btn-dark" onclick="document.getElementById('modalInfoLegal').classList.add('hidden')">Fechar</button></div></div>
 
-  <script src="definicoes.js"></script>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "a79d6bc5-3f86-45d8-9726-13fe0a0bda7f",
-        serviceWorkerParam: { scope: "/Moto-taxi--na/" },
-        serviceWorkerPath: "Moto-taxi--na/OneSignalSDKWorker.js"
-      });
-    });
-        </script>
-  <script src="app.js"></script><script src="app2.js"></script><script src="app3.js"></script>
+  <script src="app.js"></script><script src="app2.js"></script><script src="app3.js"></script><script src="definicoes.js"></script>
 </body>
 </html>
