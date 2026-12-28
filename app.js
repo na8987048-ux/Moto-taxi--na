@@ -70,11 +70,19 @@ async function carregarCategoriasBD() {
   const { data } = await sb.from('categorias_transporte').select('*').eq('ativa', true).order('tarifa_0_2');
   CATEGORIAS_BD = data || [];
 }
-function abrirAuth() { document.getElementById('welcomeScreen').classList.add('hidden'); document.getElementById('appHeader').classList.remove('hidden'); document.getElementById('authScreen').classList.remove('hidden'); }
+function abrirAuth() { document.getElementById('welcomeScreen').classList.add('hidden'); document.getElementById('authScreen').classList.remove('hidden'); mostrarTelaAuth('login'); }
+function voltarAuthTela() {
+  if (!document.getElementById('secLogin').classList.contains('hidden')) {
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('welcomeScreen').classList.remove('hidden');
+  } else { mostrarTelaAuth('login'); }
+}
 function mostrarTelaAuth(tela) {
   document.getElementById('secLogin').classList.toggle('hidden', tela !== 'login');
   document.getElementById('secRegisto').classList.toggle('hidden', tela !== 'registo');
   document.getElementById('secRecuperar').classList.toggle('hidden', tela !== 'recuperar');
+  document.getElementById('btnAuthCriar')?.classList.toggle('hidden', tela !== 'login');
+  document.getElementById('btnAuthVoltarLogin')?.classList.toggle('hidden', tela === 'login');
   if (tela === 'registo') irEtapaRegisto(1, true);
 }
 function irEtapaRegisto(etapa, semVal = false) {
@@ -83,10 +91,11 @@ function irEtapaRegisto(etapa, semVal = false) {
   if (!semVal && etapa === 3) {
     if (limparTel(document.getElementById('regTelefone').value).length < 9) return avisar('Telefone inválido (9 dígitos).');
     if (tipo === 'motorista') {
-      if (!document.getElementById('regFoto').files[0]) return avisar('📸 Foto obrigatória para motoqueiros!');
+      if (!document.getElementById('regFoto').files[0]) return avisar('📸 Foto de perfil obrigatória para motoqueiros!');
       if (!document.getElementById('regZonaAtuacao').value.trim()) return avisar('Informe a zona onde atua.');
       if (!document.getElementById('regMotoModelo').value.trim() || !document.getElementById('regMotoMatricula').value.trim()) return avisar('Informe dados e matrícula da motorizada.');
-      if (!document.getElementById('regDocBI').files[0]) return avisar('🪪 Envie a foto do Bilhete de Identidade (BI)!');
+      if (!document.getElementById('regFotoMoto').files[0]) return avisar('🏍️ Envie a foto da motorizada!');
+      if (!document.getElementById('regDocBIFrente').files[0] || !document.getElementById('regDocBIVerso').files[0]) return avisar('🪪 Envie a foto do BI (Frente e Trás)!');
     }
   }
   [1, 2, 3].forEach(n => document.getElementById(`regStep${n}`).classList.toggle('hidden', n !== etapa));
@@ -97,40 +106,44 @@ function toggleCamposMotorista() {
   const mot = document.getElementById('regTipo').value === 'motorista';
   document.getElementById('camposMotoristaReg').classList.toggle('hidden', !mot);
   document.getElementById('regFotoObrigMsg').classList.toggle('hidden', !mot);
-  document.getElementById('lblRegTel').innerText = mot ? 'Número do WhatsApp (Obrigatório)' : 'Número de Telefone';
+  document.getElementById('lblRegTel').innerText = mot ? 'Número do WhatsApp (Obrigatório)' : 'Número de telemóvel';
   document.getElementById('lblRegFoto').innerText = mot ? 'Fotografia de Perfil (Obrigatória)' : 'Fotografia de Perfil (Opcional)';
   document.getElementById('msgAtracaoReg').innerHTML = mot ? '💰 Ganhe dinheiro no seu bairro com a sua motorizada!' : '🚀 Viaje rápido ou envie cargas em Luanda e Bengo!';
 }
 async function uploadFotoPerfil(uid, file) {
   if (!file) return null;
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase(), path = `${uid}/${Date.now()}.${ext}`;
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase(), path = `${uid}/${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`;
   const { error } = await sb.storage.from('avatars').upload(path, file, { upsert: true });
   return error ? null : sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 }
 async function uploadDocumentoBI(uid, file) {
   if (!file) return null;
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase(), path = `${uid}/bi_${Date.now()}.${ext}`;
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase(), path = `${uid}/bi_${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`;
   const { error } = await sb.storage.from('documentos').upload(path, file, { upsert: true });
   return error ? null : path;
 }
 async function criarConta() {
   const tipo = document.getElementById('regTipo').value, nome = document.getElementById('regNome').value.trim();
   const telefone = limparTel(document.getElementById('regTelefone').value), senha = document.getElementById('regSenha').value, conf = document.getElementById('regSenhaConf').value;
-  const fotoFile = document.getElementById('regFoto').files[0], biFile = document.getElementById('regDocBI').files[0];
-  if (tipo === 'motorista' && (!fotoFile || !biFile)) return avisar('Foto e Bilhete de Identidade são obrigatórios!');
+  const fotoFile = document.getElementById('regFoto').files[0], motoFile = document.getElementById('regFotoMoto').files[0];
+  const biFrente = document.getElementById('regDocBIFrente').files[0], biVerso = document.getElementById('regDocBIVerso').files[0];
+  if (tipo === 'motorista' && (!fotoFile || !motoFile || !biFrente || !biVerso)) return avisar('Foto, foto da moto e BI (frente e trás) são obrigatórios!');
   if (senha.length < 6 || senha !== conf) return avisar('Verifique a palavra-passe (mín. 6 e iguais).');
   const email = telToEmail(telefone); avisar('Criando conta...');
   const { data, error } = await sb.auth.signUp({ email, password: senha });
   if (error) return avisar(error.message.includes('already') ? 'Este número já tem conta!' : 'Erro: ' + error.message);
   if (!data.session) return avisar('Desative "Confirm email" no Supabase.');
   const fotoUrl = await uploadFotoPerfil(data.user.id, fotoFile);
-  const biPath = tipo === 'motorista' ? await uploadDocumentoBI(data.user.id, biFile) : null;
+  const motoUrl = tipo === 'motorista' ? await uploadFotoPerfil(data.user.id, motoFile) : null;
+  const biFPath = tipo === 'motorista' ? await uploadDocumentoBI(data.user.id, biFrente) : null;
+  const biVPath = tipo === 'motorista' ? await uploadDocumentoBI(data.user.id, biVerso) : null;
   const { error: errP } = await sb.from('perfis').upsert({
-    id: data.user.id, email, nome_completo: nome, telefone, foto_url: fotoUrl, tipo,
+    id: data.user.id, email, nome_completo: nome, telefone, foto_url: fotoUrl, foto_moto_url: motoUrl, tipo,
     zona_atuacao: tipo === 'motorista' ? document.getElementById('regZonaAtuacao').value.trim() : null,
     moto_modelo: tipo === 'motorista' ? document.getElementById('regMotoModelo').value.trim() : null,
     moto_matricula: tipo === 'motorista' ? document.getElementById('regMotoMatricula').value.trim() : null,
-    doc_bi_url: biPath, estado_docs: tipo === 'motorista' ? 'em_analise' : 'aprovado', aprovado: tipo === 'cliente'
+    doc_bi_url: biFPath, doc_bi_verso_url: biVPath,
+    estado_docs: tipo === 'motorista' ? 'em_analise' : 'aprovado', aprovado: tipo === 'cliente'
   });
   if (errP) return avisar('Erro perfil: ' + errP.message);
   avisar('✅ Conta criada!'); await iniciarSessaoUsuario(data.user);
@@ -164,6 +177,7 @@ async function iniciarSessaoUsuario(user) {
   document.getElementById('welcomeScreen').classList.add('hidden');
   document.getElementById('appHeader').classList.remove('hidden');
   document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('btnSettingsGear')?.classList.remove('hidden');
   document.getElementById('btnNotifBell').classList.remove('hidden');
   document.getElementById('headerUser').classList.remove('hidden');
   document.getElementById('headerNome').innerText = perfil.nome_completo.split(' ')[0];
@@ -257,7 +271,9 @@ function renderizarPerfil(cid) {
         <label>Zona onde atua</label><input type="text" id="editZona_${cid}" value="${esc(p.zona_atuacao)}" />
         <label>Dados da Motorizada</label><input type="text" id="editMotoMod_${cid}" value="${esc(p.moto_modelo)}" />
         <label>Matrícula / ID</label><input type="text" id="editMotoMat_${cid}" value="${esc(p.moto_matricula)}" />
-        <label>Atualizar Bilhete de Identidade (BI)</label><input type="file" id="editBI_${cid}" accept="image/*" />` : ''}
+        <label>Atualizar Foto da Motorizada</label><input type="file" id="editFotoMoto_${cid}" accept="image/*" />
+        <label>Atualizar BI (Frente)</label><input type="file" id="editBIF_${cid}" accept="image/*" />
+        <label>Atualizar BI (Trás)</label><input type="file" id="editBIV_${cid}" accept="image/*" />` : ''}
       <button class="btn btn-primary" onclick="salvarPerfil('${cid}')">Guardar</button>
       <button class="btn btn-red" onclick="sairConta()">🚪 Sair da Conta</button>
     </div>`;
@@ -268,8 +284,11 @@ async function salvarPerfil(cid) {
     upd.zona_atuacao = document.getElementById(`editZona_${cid}`).value.trim();
     upd.moto_modelo = document.getElementById(`editMotoMod_${cid}`).value.trim();
     upd.moto_matricula = document.getElementById(`editMotoMat_${cid}`).value.trim();
-    const biF = document.getElementById(`editBI_${cid}`)?.files?.[0];
+    const mf = document.getElementById(`editFotoMoto_${cid}`)?.files?.[0];
+    if (mf) { const mu = await uploadFotoPerfil(usuarioAtual.id, mf); if (mu) upd.foto_moto_url = mu; }
+    const biF = document.getElementById(`editBIF_${cid}`)?.files?.[0], biV = document.getElementById(`editBIV_${cid}`)?.files?.[0];
     if (biF) { const bp = await uploadDocumentoBI(usuarioAtual.id, biF); if (bp) { upd.doc_bi_url = bp; upd.estado_docs = 'em_analise'; } }
+    if (biV) { const bv = await uploadDocumentoBI(usuarioAtual.id, biV); if (bv) { upd.doc_bi_verso_url = bv; upd.estado_docs = 'em_analise'; } }
   }
   const f = document.getElementById(`editFoto_${cid}`).files[0];
   if (f) { const u = await uploadFotoPerfil(usuarioAtual.id, f); if (u) upd.foto_url = u; }
