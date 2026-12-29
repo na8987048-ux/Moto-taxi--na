@@ -204,3 +204,11 @@ body.dark-mode .btn-outline { color: #f3f4f6; border-color: #4b5563; }
 .fb-auth-screen label { color: #cbd5e1; }
 .fb-auth-screen select { background: #1c2632; color: #fff; border-color: #334155; }
 .moto-foto-cli { width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; margin-top: 8px; border: 1px solid #d1d5db; }
+/* Adaptação Automática para Site em Computador e Tablet */
+@media (min-width: 820px) {
+  .welcome-screen { max-width: 540px; margin: 24px auto; min-height: calc(100vh - 48px); border-radius: 24px; box-shadow: 0 10px 35px rgba(0,0,0,0.12); }
+  .fb-auth-screen > div, #authBottomBox { width: 100%; max-width: 420px; margin-left: auto; margin-right: auto; }
+  .container { max-width: 920px; }
+  .map-box { height: 420px !important; }
+  .bottom-nav { max-width: 640px; left: 50%; transform: translateX(-50%); border-radius: 18px 18px 0 0; border: 1px solid #e5e7eb; box-shadow: 0 -4px 20px rgba(0,0,0,0.12); }
+}
