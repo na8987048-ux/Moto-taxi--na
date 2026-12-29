@@ -10,6 +10,15 @@ async function gerenciarTelaLigada(ativar) {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && perfilAtual?.tipo === 'motorista' && perfilAtual.disponivel) gerenciarTelaLigada(true);
 });
+function formatarHoraPedido(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+  const min = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
+  const tempo = min < 1 ? 'agora' : min < 60 ? `há ${min} min` : `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  return `🕒 ${hh}:${mm} (${tempo})`;
+}
 function iniciarMotorista() {
   document.getElementById('motoristaApp').classList.remove('hidden');
   renderizarPerfil('motTabPerfil'); renderizarApoio('motTabApoio');
@@ -106,7 +115,7 @@ async function carregarEstadoMotorista() {
   if (ativa) {
     boxA.classList.remove('hidden'); const cli = ativa.cliente || {}, cat = CATEGORIAS_BD.find(ct => ct.id === ativa.categoria_id);
     boxA.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>${cat ? esc(cat.icone + ' ' + cat.nome) : '🏍️ Corrida Ativa'}</strong>${badgeEstado(ativa.estado)}</div>
-      <p style="font-size:13px;margin:8px 0;">👤 <strong>${esc(cli.nome_completo)}</strong><br>📍 ${esc(ativa.origem_texto)} → 🏁 ${esc(ativa.destino_texto)}<br>💰 <strong>${ativa.preco_estimado} Kz</strong> (${ativa.distancia_km} km • ~${ativa.eta_minutos || 5} min)</p>
+      <p style="font-size:13px;margin:8px 0;">👤 <strong>${esc(cli.nome_completo)}</strong><br>📍 ${esc(ativa.origem_texto)} → 🏁 ${esc(ativa.destino_texto)}<br>💰 <strong>${ativa.preco_estimado} Kz</strong> (${ativa.distancia_km} km • ~${ativa.eta_minutos || 5} min)<br><span style="color:#60a5fa;font-size:12px;">Pedido: ${formatarHoraPedido(ativa.criado_em)}</span></p>
       ${ativa.descricao_roupa ? `<div style="background:#fef3c7;color:#111827;padding:8px;border-radius:8px;font-size:12px;margin-bottom:6px;">👕 <strong>Roupa/Ref.:</strong> ${esc(ativa.descricao_roupa)}</div>` : ''}
       ${ativa.foto_roupa_url ? `<img src="${esc(ativa.foto_roupa_url)}" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px;" />` : ''}
       <div class="grid-2" style="margin-bottom:8px;">
@@ -141,7 +150,8 @@ async function carregarEstadoMotorista() {
       const cat = CATEGORIAS_BD.find(ct => ct.id === c.categoria_id), valAtual = propostasMot[c.id] ?? Number(c.preco_estimado);
       const labelBtn = valAtual > Number(c.preco_estimado) ? `💰 Propor ${valAtual} Kz` : `✅ Aceitar ${c.preco_estimado} Kz`;
       return `<div style="border-bottom:1px solid #e5e7eb;padding:10px 0;">
-        <strong>${c.preco_estimado} Kz</strong> • ${c.distancia_km} km • ${cat ? esc(cat.icone + ' ' + cat.nome) : '🏍️'}<br>
+        <strong>${c.preco_estimado} Kz</strong> • ${c.distancia_km} km • ${cat ? esc(cat.icone + ' ' + cat.nome) : '🏍️'}
+        <div style="font-size:12px;color:#60a5fa;font-weight:700;margin:2px 0;">Pedido enviado: ${formatarHoraPedido(c.criado_em)}</div>
         <span style="font-size:12px;">👤 ${esc(c.cliente?.nome_completo)}<br>📍 ${esc(c.origem_texto)} → 🏁 ${esc(c.destino_texto)}</span>
         ${c.descricao_roupa ? `<div style="font-size:11px;color:#f59e0b;margin-top:3px;">👕 ${esc(c.descricao_roupa)}</div>` : ''}
         <div class="row-actions">
@@ -168,7 +178,7 @@ async function carregarEstadoMotorista() {
     <strong>💸 Comissão a entregar à CabeMotos: ${dividaMot} Kz</strong> (Limite: ${limiteDiv} Kz)<br>
     🏦 <strong>Enviar para:</strong> ${esc(configApp.dados_pagamento_empresa || configApp.telefone_apoio)}</div>`;
   document.getElementById('motHistoricoLista').innerHTML = avisoDiv + (lista.map(c => `
-    <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:13px;"><div style="display:flex;justify-content:space-between;"><strong>Líq: ${c.ganho_motorista || c.preco_estimado} Kz (Total: ${c.preco_estimado} Kz)</strong>${badgeEstado(c.estado)}</div><div style="color:var(--cinza);font-size:12px;">${esc(c.origem_texto)} → ${esc(c.destino_texto)}</div></div>`).join('') || 'Sem corridas.');
+    <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:13px;"><div style="display:flex;justify-content:space-between;"><strong>Líq: ${c.ganho_motorista || c.preco_estimado} Kz (Total: ${c.preco_estimado} Kz)</strong>${badgeEstado(c.estado)}</div><div style="color:var(--cinza);font-size:12px;">${formatarHoraPedido(c.criado_em)} • ${esc(c.origem_texto)} → ${esc(c.destino_texto)}</div></div>`).join('') || 'Sem corridas.');
 }
 async function aceitarPedido(id) {
   const { data, error } = await sb.rpc('aceitar_corrida', { p_corrida_id: id });
@@ -179,7 +189,9 @@ async function aceitarPedido(id) {
 }
 function recusarPedido(id) { motCorridasRecusadas.add(id); carregarEstadoMotorista(); }
 async function atualizarEstadoCorridaMot(id, est, cliId) {
-  const { error } = await sb.from('corridas').update({ estado: est, atualizado_em: new Date().toISOString() }).eq('id', id);
+  const upd = { estado: est, atualizado_em: new Date().toISOString() };
+  if (est === 'em_andamento') upd.iniciada_em = new Date().toISOString();
+  const { error } = await sb.from('corridas').update(upd).eq('id', id);
   if (error) return avisar('Erro: ' + error.message);
   if (est === 'a_caminho') await enviarNotificacao(cliId, id, 'Motoqueiro a caminho!', 'O seu motoqueiro já saiu para o buscar.', 'a_caminho');
   if (est === 'chegou') await enviarNotificacao(cliId, id, 'Motoqueiro chegou!', 'O seu motoqueiro já está no local de partida!', 'chegou');
@@ -307,10 +319,21 @@ async function adminCarregarDados() {
         <button class="btn btn-sm btn-green" onclick="adminSalvarCategoria('${cat.id}')">💾 Guardar</button>
       </div></div>`).join('');
 
+  const horaAdm = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  };
   const f = document.getElementById('admFiltroEstado').value;
   document.getElementById('admCorridasLista').innerHTML = lc.filter(c => f === 'todas' ? true : f === 'pendente' ? ['pendente','aceite','a_caminho','chegou','em_andamento'].includes(c.estado) : c.estado === f).map(c => `
-    <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:12px;"><div style="display:flex;justify-content:space-between;"><strong>${c.preco_estimado} Kz (${c.distancia_km} km)</strong>${badgeEstado(c.estado)}</div>
-    <div>Cliente: ${esc(c.cliente?.nome_completo)} | Moto: ${esc(c.motorista?.nome_completo || '---')}</div></div>`).join('');
+    <div style="border-bottom:1px solid #e5e7eb;padding:8px 0;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;"><strong>${c.preco_estimado} Kz (${c.distancia_km} km)</strong>${badgeEstado(c.estado)}</div>
+      <div>Cliente: ${esc(c.cliente?.nome_completo)} | Moto: ${esc(c.motorista?.nome_completo || '---')}</div>
+      <div style="color:#60a5fa;font-size:11px;margin-top:3px;">
+        🕒 Pedida: ${horaAdm(c.criado_em)}${c.iniciada_em ? ` • ▶️ Início: ${horaAdm(c.iniciada_em)}` : ''}${c.concluida_em ? ` • 🏁 Fim: ${horaAdm(c.concluida_em)}` : (c.estado === 'cancelada' ? ` • ❌ Canc.: ${horaAdm(c.atualizado_em)}` : '')}
+      </div>
+    </div>`).join('');
 }
 async function adminVerDocumento(path) {
   const { data, error } = await sb.storage.from('documentos').createSignedUrl(path, 3600);
