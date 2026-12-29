@@ -277,7 +277,7 @@ async function solicitarCorrida() {
 }
 async function carregarEstadoCliente() {
   const { data } = await sb.from('corridas')
-    .select('*, motorista:motorista_id(nome_completo, telefone, foto_url, zona_atuacao, moto_modelo, moto_matricula, nota_media, lat, lng), proposta_mot:proposta_motorista_id(nome_completo, nota_media)')
+    .select('*, motorista:motorista_id(nome_completo, telefone, foto_url, foto_moto_url, zona_atuacao, moto_modelo, moto_matricula, nota_media, lat, lng), proposta_mot:proposta_motorista_id(nome_completo, nota_media)')
     .eq('cliente_id', usuarioAtual.id).order('criado_em', { ascending: false });
   const lista = data || [], ativa = lista.find(c => ['pendente', 'aceite', 'a_caminho', 'chegou', 'em_andamento'].includes(c.estado));
   corridaAtivaClienteObj = ativa || null;
@@ -297,6 +297,7 @@ async function carregarEstadoCliente() {
         <div style="display:flex;gap:10px;align-items:center;"><img src="${esc(m.foto_url || avatarPadrao(m.nome_completo))}" class="avatar-sm" style="width:48px;height:48px;" />
           <div style="font-size:13px;"><strong>${esc(m.nome_completo)}</strong> (⭐ ${m.nota_media || 5.0})<br>📍 ${esc(m.zona_atuacao || 'Luanda')} • 🏍️ ${esc(m.moto_modelo)} • <strong>${esc(m.moto_matricula)}</strong></div></div>
         ${etaChegada}
+        ${m.foto_moto_url ? `<img src="${esc(m.foto_moto_url)}" class="moto-foto-cli" alt="Foto da Motorizada" onclick="document.getElementById('imgDocumentoPreview').src='${esc(m.foto_moto_url)}';document.getElementById('modalDocumento').classList.remove('hidden')" />` : ''}
         <div class="grid-2" style="margin-top:8px;">
           <a href="tel:${esc(m.telefone)}" class="btn btn-sm btn-dark" style="margin:0;text-decoration:none;">📞 Ligar</a>
           <a href="${whatsappLink(m.telefone, 'Olá motoqueiro da CabeMotos N.A, já estou à espera!')}" target="_blank" class="btn btn-sm btn-green" style="margin:0;text-decoration:none;">💬 WhatsApp</a>
