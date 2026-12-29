@@ -25,7 +25,7 @@ function atualizarAvisoDocsMot() {
   const box = document.getElementById('motAvisoAprovacao'), msg = document.getElementById('motMsgDocs'), btn = document.getElementById('btnToggleDisp');
   if (!perfilAtual.aprovado) {
     box.classList.remove('hidden'); btn.disabled = true;
-    msg.innerText = perfilAtual.estado_docs === 'reprovado' ? '❌ Documento (BI) reprovado. Envie nova foto em Perfil.' : '⏳ O seu BI está em análise pelo administrador.';
+    msg.innerText = perfilAtual.estado_docs === 'reprovado' ? '❌ Documento (BI) reprovado. Envie nova foto (Frente e Trás) em Perfil.' : '⏳ O seu BI e foto da motorizada estão em análise pelo administrador.';
   } else { box.classList.add('hidden'); btn.disabled = false; }
 }
 function mudarAbaMotorista(aba, btn) {
@@ -194,6 +194,7 @@ async function concluirCorridaMot(id) {
   if (typeof dispararPush === 'function') dispararPush([data[0].cliente_id], '🏁 Viagem concluída!', 'Chegou ao destino. Avalie o motoqueiro!');
   carregarEstadoMotorista();
 }
+
 // === ADMINISTRADOR ===
 function iniciarAdmin() {
   document.getElementById('adminApp').classList.remove('hidden'); renderizarPerfil('admTabPerfil');
@@ -271,7 +272,9 @@ async function adminCarregarDados() {
       📍 ${esc(m.zona_atuacao || '---')} • 🏍️ ${esc(m.moto_modelo)} • <strong>${esc(m.moto_matricula)}</strong><br>
       Docs BI: <strong>${esc(m.estado_docs || 'pendente')}</strong> | Conta: ${m.aprovado ? '✅ Aprovado' : '⏳ Pendente'} ${m.bloqueado ? '⛔ Suspenso' : ''}
       <div class="row-actions">
-        ${m.doc_bi_url ? `<button class="btn btn-sm btn-blue" onclick="adminVerDocumento('${esc(m.doc_bi_url)}')">🪪 Ver BI</button>` : ''}
+        ${m.doc_bi_url ? `<button class="btn btn-sm btn-blue" onclick="adminVerDocumento('${esc(m.doc_bi_url)}')">🪪 BI Frente</button>` : ''}
+        ${m.doc_bi_verso_url ? `<button class="btn btn-sm btn-blue" onclick="adminVerDocumento('${esc(m.doc_bi_verso_url)}')">🪪 BI Trás</button>` : ''}
+        ${m.foto_moto_url ? `<button class="btn btn-sm btn-amber" onclick="document.getElementById('imgDocumentoPreview').src='${esc(m.foto_moto_url)}';document.getElementById('modalDocumento').classList.remove('hidden')">🏍️ Ver Moto</button>` : ''}
         ${!m.aprovado ? `<button class="btn btn-sm btn-green" onclick="adminAlterarPerfil('${m.id}',{aprovado:true,estado_docs:'aprovado'})">✅ Aprovar</button>` : ''}
         ${m.estado_docs !== 'reprovado' && !m.aprovado ? `<button class="btn btn-sm btn-amber" onclick="adminAlterarPerfil('${m.id}',{aprovado:false,estado_docs:'reprovado'})">❌ Reprovar BI</button>` : ''}
         <button class="btn btn-sm ${m.bloqueado ? 'btn-blue' : 'btn-red'}" onclick="adminAlterarPerfil('${m.id}',{bloqueado:${!m.bloqueado}})">${m.bloqueado ? '🔓 Ativar' : '⛔ Suspender'}</button>
